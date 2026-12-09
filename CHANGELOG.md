@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.6] - 2026-12-09
+
+### Security
+
+- **deps:** Refresh Cargo.lock to clear RustSec advisories
 ## [0.4.5] - 2026-11-26
 
 ### Security
