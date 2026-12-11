@@ -20,6 +20,8 @@ cargo binstall cargo-upkeep
 
 The install script resolves one release tag, downloads and verifies the matching binary archive, and installs the companion Claude Code skills from that same tag unless you opt out. This keeps the binary and its skill instructions on the same version.
 
+The skills are `upkeep-rs-deps`, `upkeep-rs-audit`, `upkeep-rs-quality` and `upkeep-rs-python`.
+
 Binary plus skills:
 
 ```bash
@@ -39,6 +41,8 @@ The script also accepts:
 - `SKILLS_DIR` to change where the Claude Code skills are installed
 
 After installation, the script lists skills under separate `installed`, `skipped`, and `failed` headings. If any requested skill fails, the script exits with a nonzero status after printing that summary; the verified binary remains installed. `SKIP_SKILLS=1` bypasses skill downloads and reports all companion skills as skipped.
+
+A release that predates a skill does not contain it. The script reports that skill as skipped and still succeeds, so pinning `VERSION` to an older tag installs only the skills that tag shipped. A copy of the skill already in the skills directory is left as it is.
 
 ## From source
 

@@ -5,7 +5,7 @@ REPO="llbbl/upkeep-rs"
 BIN_NAME="cargo-upkeep"
 VERSION="${VERSION:-latest}"
 SKILLS_DIR="${SKILLS_DIR:-$HOME/.claude/skills}"
-SKILLS=("upkeep-rs-deps" "upkeep-rs-audit" "upkeep-rs-quality")
+SKILLS=("upkeep-rs-deps" "upkeep-rs-audit" "upkeep-rs-quality" "upkeep-rs-python")
 
 usage() {
   cat <<'EOF'
@@ -215,15 +215,23 @@ if [[ "${SKIP_SKILLS:-}" != "1" ]]; then
     skill_dir="$SKILLS_DIR/$skill"
     skill_download="$tmp_dir/${skill}.SKILL.md"
 
-    if ! mkdir -p "$skill_dir"; then
-      printf '  Warning: failed to create directory for %s\n' "$skill"
+    printf '  Installing %s...\n' "$skill"
+    # The binary download already proved the tag exists, so a 404 here means
+    # this release predates the skill.
+    http_status=$(curl -sSL -o "$skill_download" -w '%{http_code}' "$skills_base_url/$skill/SKILL.md") || http_status=""
+    if [[ "$http_status" == "404" ]]; then
+      printf '  %s is not part of %s\n' "$skill" "$release_ref"
+      skipped_skills+=("$skill")
+      continue
+    fi
+    if [[ "$http_status" != "200" ]]; then
+      printf '  Warning: failed to download %s\n' "$skill"
       failed_skills+=("$skill")
       continue
     fi
 
-    printf '  Installing %s...\n' "$skill"
-    if ! curl -fsSL "$skills_base_url/$skill/SKILL.md" -o "$skill_download"; then
-      printf '  Warning: failed to download %s\n' "$skill"
+    if ! mkdir -p "$skill_dir"; then
+      printf '  Warning: failed to create directory for %s\n' "$skill"
       failed_skills+=("$skill")
       continue
     fi
@@ -241,9 +249,10 @@ else
 fi
 
 printf '\n'
-print_skill_group "Skills installed" "${installed_skills[@]}"
-print_skill_group "Skills skipped" "${skipped_skills[@]}"
-print_skill_group "Skills failed" "${failed_skills[@]}"
+# bash 3.2 treats an empty array as unset under `set -u`, so each list is expanded only when it has entries.
+print_skill_group "Skills installed" ${installed_skills[@]+"${installed_skills[@]}"}
+print_skill_group "Skills skipped" ${skipped_skills[@]+"${skipped_skills[@]}"}
+print_skill_group "Skills failed" ${failed_skills[@]+"${failed_skills[@]}"}
 
 if [[ "${#failed_skills[@]}" -gt 0 ]]; then
   fail "${#failed_skills[@]} skill installation(s) failed; the binary remains installed"
