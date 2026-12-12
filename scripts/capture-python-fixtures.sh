@@ -111,7 +111,7 @@ capture_uv() {
       (cd "$project" && uv lock --quiet)
     fi
 
-    (cd "$project" && uv tree --outdated --frozen --format json) >"$out/tree.raw" 2>"$out/tree.err" ||
+    (cd "$project" && uv tree --outdated --frozen --all-groups --format json) >"$out/tree.raw" 2>"$out/tree.err" ||
       { cat "$out/tree.err" >&2; fail "uv tree failed in $name"; }
     jq -e --arg from "$WORK/uv" "$REWRITE | del(.resolution[].wheels)" "$out/tree.raw" >"$out/tree-outdated.json" ||
       fail "uv tree printed no usable JSON in $name"

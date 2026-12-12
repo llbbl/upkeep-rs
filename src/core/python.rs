@@ -59,9 +59,9 @@ use std::fmt;
 ///
 /// Applied on every name entering the payload, from every source. `uv tree` and
 /// `uv audit` are separate commands reading separate data, so a finding is joined
-/// to its package by normalized name — a join on the raw spelling would silently
-/// miss `Zope.Interface` against `zope_interface` and report a scope of `unknown`
-/// for a package the graph knew all about.
+/// to its package by normalized name and locked version — a join on the raw
+/// spelling would silently miss `Zope.Interface` against `zope_interface` and
+/// report a scope of `unknown` for a package the graph knew all about.
 pub fn normalize_package_name(name: &str) -> String {
     let mut normalized = String::with_capacity(name.len());
     let mut previous_was_separator = false;
