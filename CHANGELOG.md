@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.7] - 2026-12-12
+
+### Features
+
+- **skills:** Add the upkeep-rs-python skill
 ## [0.4.6] - 2026-12-09
 
 ### Security
