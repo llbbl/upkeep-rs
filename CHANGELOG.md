@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.9] - 2026-12-12
+
+### Bug Fixes
+
+- **python:** Stop reporting Poetry path and git dependencies as outdated ([#98](https://github.com/llbbl/upkeep-rs/pull/98))
 ## [0.4.8] - 2026-12-12
 
 ### Bug Fixes
