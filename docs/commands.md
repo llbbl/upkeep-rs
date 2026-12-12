@@ -549,7 +549,7 @@ meaning grows as capabilities are added — but do not narrow it to
 `--require-complete=outdated` on a Poetry project, because that is exactly the
 combination that goes green with nothing scanned.
 
-**Only read-only invocations are used** — `uv tree --outdated --frozen --all-groups`,
+**Only read-only invocations are used** — `uv tree --outdated --frozen --all-groups --no-offline`,
 `uv audit --frozen`, and `poetry show --latest [--top-level] --format json`.
 Nothing here locks, syncs, or edits the project; a project with no `uv.lock` or
 `poetry.lock` fails with the manager's own message rather than creating one, and
@@ -562,7 +562,16 @@ is outside the project's `requires-python`, `poetry show` fails with Poetry's ow
 message and `outdated` is reported as `failed`. Create the environment first,
 with `poetry env use <python>` or `poetry install`.
 
-**The manager's own settings and environment still apply.** `uv audit` honours
+**The manager's own settings and environment still apply**, except that
+`uv tree` is run with `--no-offline`: offline it omits the latest version of
+every package missing from uv's cache, which would read as current, so with no
+network `outdated` is `failed`
+([python-schema.md](./python-schema.md#outdated-entries)). `uv audit` keeps the
+offline setting and needs the network for any locked index package, so with no
+network and such a package neither
+capability is measured and the run exits 1 without any flag; with offline set
+and the network up, `outdated` is measured and `security` is `failed`.
+`uv audit` honours
 `[tool.uv.audit] ignore`, so an ignored advisory is absent from `findings` and
 nothing in the payload says so. `uv tree` is asked for every dependency group,
 the same groups `uv audit` scans, but it lists only the dependencies that apply

@@ -22,8 +22,8 @@ living sets and how to refresh the living one.
 | `frozen/audit-renamed-vulnerabilities.json` | frozen | Hand-made drift: `frozen/audit.json` with `vulnerabilities` renamed to `findings`, otherwise identical. `security` must be reported as `failed`. |
 | `frozen/audit-summary-without-findings.json` | frozen | Hand-made drift: `frozen/audit.json` with an empty `vulnerabilities` list while `summary.vulnerabilities` still counts 6. `security` must be reported as `failed`. |
 | `frozen/stderr/tree-no-lockfile.txt` | frozen | Stderr of `uv tree --outdated --frozen --format json` in a project with no `uv.lock` (exit 2). No test yet. |
-| `frozen/stderr/tree-network-unreachable.txt` | frozen | Stderr of the same command behind a proxy that refuses connections. No test yet. |
-| `frozen/stderr/audit-offline.txt` | frozen | Stderr of `uv audit --frozen --output-format json` with uv offline and nothing cached. No test yet. |
+| `frozen/stderr/tree-network-unreachable.txt` | frozen | Stderr of the same command behind a proxy that refuses connections. uv 0.12.8 still prints exactly this with `UV_HTTP_RETRIES=0`, apart from which package's URL is named; with its default retries it adds `error: Request failed after 3 retries in <n>s` first and moves the fetch error to a `Caused by:` line. Served by the CLI test for a run with no network. |
+| `frozen/stderr/audit-offline.txt` | frozen | Stderr of `uv audit --frozen --output-format json` with uv offline and nothing cached. Served by the same CLI test. |
 | `frozen/probe/tree-current.stderr` | frozen | uv 0.12.8 rejecting the probe value for `uv tree --format`, listing `json`. |
 | `frozen/probe/audit-current.stderr` | frozen | uv 0.12.8 rejecting the probe value for `uv audit --output-format`, listing `json`. |
 | `frozen/probe/tree-legacy.stderr` | frozen | uv 0.7.11, whose `uv tree` has no `--format`. |

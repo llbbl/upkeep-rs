@@ -82,8 +82,18 @@ const UPGRADE_HINT: &str =
 /// project being inspected.
 ///
 /// `--all-groups` matches what `uv audit` scans, so a finding in a non-default
-/// group still gets a scope. `--format` stays last because the caller appends its value.
-const TREE_ARGS: [&str; 5] = ["tree", "--outdated", "--frozen", "--all-groups", "--format"];
+/// group still gets a scope. Offline, uv exits 0 and omits the latest version of
+/// every package missing from its cache, which reads as current, so
+/// `--no-offline` overrides an offline setting and a missing network fails
+/// instead. `--format` stays last because the caller appends its value.
+const TREE_ARGS: [&str; 6] = [
+    "tree",
+    "--outdated",
+    "--frozen",
+    "--all-groups",
+    "--no-offline",
+    "--format",
+];
 
 /// `uv audit`'s arguments, with the format value left to the caller.
 const AUDIT_ARGS: [&str; 3] = ["audit", "--frozen", "--output-format"];
@@ -188,7 +198,7 @@ impl Uv {
         )
     }
 
-    /// Runs `uv tree --outdated --frozen --all-groups --format json` and normalizes it.
+    /// Runs `uv tree --outdated --frozen --all-groups --no-offline --format json` and normalizes it.
     ///
     /// The [`ScopeIndex`] comes back alongside the report because `uv audit`
     /// names only a package and a version; direct-versus-transitive is a fact
@@ -819,11 +829,13 @@ pub fn normalize_tree_with_scopes(tree: &UvTree) -> (PythonOutdatedReport, Scope
             graph.scope(id),
         );
 
-        // uv omits `latest_version` for a package that is already current, so a
-        // present-and-different value is the whole outdated signal. "Different"
-        // is PEP 440 equality, not string equality: `1.0` and `1.0.0` are the
-        // same version, and reporting one as an update available for the other
-        // would put a package in `outdated` that nobody can act on.
+        // uv omits `latest_version` for a package that is already current, and
+        // also, with nothing on stderr, for one the index has no answer for, so
+        // both count as current. A present-and-different value is the whole
+        // outdated signal. "Different" is PEP 440 equality, not string equality:
+        // `1.0` and `1.0.0` are the same version, and reporting one as an update
+        // available for the other would put a package in `outdated` that nobody
+        // can act on.
         let Some(latest) = node.latest_version.as_deref() else {
             continue;
         };
@@ -1861,6 +1873,21 @@ mod tests {
         assert_eq!(reason, PythonUnavailableReason::NotInstalled);
         assert!(detail.contains("`--all-groups`"), "{detail}");
         assert!(detail.contains("uv self update"), "{detail}");
+    }
+
+    /// `--no-offline` is hidden from uv's help, so a uv that drops it must still
+    /// read as a gap. No uv without it was captured: this is uv 0.12.8's reply to
+    /// `--no-such-flag`, tip and usage verbatim, with this flag's name put in.
+    #[test]
+    fn a_uv_without_no_offline_is_a_capability_gap() {
+        let stderr = "error: unexpected argument '--no-offline' found\n\n  \
+                      tip: a similar argument exists: '--no-sources-package'\n\n\
+                      Usage: uv tree --outdated --frozen --all-groups --no-sources-package \
+                      <NO_SOURCES_PACKAGE>\n\n\
+                      For more information, try '--help'.\n";
+        let (reason, detail) = unavailable(outdated_probe(stderr, false));
+        assert_eq!(reason, PythonUnavailableReason::NotInstalled);
+        assert!(detail.contains("`--no-offline`"), "{detail}");
     }
 
     /// A uv whose format flag exists but offers no JSON is a capability gap, not
