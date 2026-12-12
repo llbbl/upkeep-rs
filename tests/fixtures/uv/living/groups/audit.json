@@ -1,0 +1,1009 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "summary": {
+    "audited_packages": 13,
+    "vulnerabilities": 52,
+    "adverse_statuses": 0
+  },
+  "vulnerabilities": [
+    {
+      "dependency": {
+        "name": "idna",
+        "version": "2.7"
+      },
+      "id": "GHSA-65pc-fj4g-8rjx",
+      "display_id": "GHSA-65pc-fj4g-8rjx",
+      "aliases": [
+        "CVE-2026-45409",
+        "PYSEC-2026-215"
+      ],
+      "summary": "Internationalized Domain Names in Applications (IDNA): Specially crafted inputs to idna.encode() can bypass CVE-2024-3651 fix",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-45409",
+      "fix_versions": [
+        "3.15"
+      ],
+      "published": "2026-05-19T14:34:32Z",
+      "modified": "2026-09-10T03:50:45.700124422Z"
+    },
+    {
+      "dependency": {
+        "name": "idna",
+        "version": "2.7"
+      },
+      "id": "GHSA-jjg7-2v4v-x38h",
+      "display_id": "GHSA-jjg7-2v4v-x38h",
+      "aliases": [
+        "CVE-2024-3651",
+        "PYSEC-2024-60"
+      ],
+      "summary": "Internationalized Domain Names in Applications (IDNA) vulnerable to denial of service from specially crafted inputs to idna.encode",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-3651",
+      "fix_versions": [
+        "3.7"
+      ],
+      "published": "2024-04-11T21:32:40Z",
+      "modified": "2026-09-10T03:50:12.774088619Z"
+    },
+    {
+      "dependency": {
+        "name": "idna",
+        "version": "2.7"
+      },
+      "id": "PYSEC-2024-60",
+      "display_id": "PYSEC-2024-60",
+      "aliases": [
+        "CVE-2024-3651",
+        "GHSA-jjg7-2v4v-x38h"
+      ],
+      "summary": null,
+      "link": "https://github.com/advisories/GHSA-jjg7-2v4v-x38h",
+      "fix_versions": [
+        "3.7"
+      ],
+      "published": "2024-07-07T18:15:00Z",
+      "modified": "2026-06-10T17:01:21.102419358Z"
+    },
+    {
+      "dependency": {
+        "name": "idna",
+        "version": "2.7"
+      },
+      "id": "PYSEC-2026-215",
+      "display_id": "PYSEC-2026-215",
+      "aliases": [
+        "CVE-2026-45409",
+        "GHSA-65pc-fj4g-8rjx"
+      ],
+      "summary": null,
+      "link": "https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx",
+      "fix_versions": [
+        "3.15"
+      ],
+      "published": "2026-06-05T23:16:43.343Z",
+      "modified": "2026-06-16T16:15:04.639265054Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "GHSA-cpwx-vrp4-4pq7",
+      "display_id": "GHSA-cpwx-vrp4-4pq7",
+      "aliases": [
+        "CVE-2025-27516",
+        "PYSEC-2026-1471"
+      ],
+      "summary": "Jinja2 vulnerable to sandbox breakout through attr filter selecting format method",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-27516",
+      "fix_versions": [
+        "3.1.6"
+      ],
+      "published": "2025-03-05T20:40:14Z",
+      "modified": "2026-11-18T00:45:13.7561817Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "GHSA-g3rq-g295-4j3m",
+      "display_id": "GHSA-g3rq-g295-4j3m",
+      "aliases": [
+        "CVE-2020-28493",
+        "PYSEC-2021-66",
+        "SNYK-PYTHON-JINJA2-1012994"
+      ],
+      "summary": "Regular Expression Denial of Service (ReDoS) in Jinja2",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2020-28493",
+      "fix_versions": [
+        "2.11.3"
+      ],
+      "published": "2021-03-19T21:28:05Z",
+      "modified": "2025-02-14T05:26:14.56516Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "GHSA-h5c8-rqwp-cp95",
+      "display_id": "GHSA-h5c8-rqwp-cp95",
+      "aliases": [
+        "CVE-2024-22195",
+        "PYSEC-2026-1473"
+      ],
+      "summary": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-22195",
+      "fix_versions": [
+        "3.1.3"
+      ],
+      "published": "2024-01-11T15:20:48Z",
+      "modified": "2026-09-10T03:50:00.23601744Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "GHSA-h75v-3vvj-5mfj",
+      "display_id": "GHSA-h75v-3vvj-5mfj",
+      "aliases": [
+        "CVE-2024-34064",
+        "PYSEC-2026-1474"
+      ],
+      "summary": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-34064",
+      "fix_versions": [
+        "3.1.4"
+      ],
+      "published": "2024-05-06T14:20:59Z",
+      "modified": "2026-09-10T03:50:13.786450101Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "GHSA-q2x7-8rv6-6q7h",
+      "display_id": "GHSA-q2x7-8rv6-6q7h",
+      "aliases": [
+        "CVE-2024-56326",
+        "PYSEC-2026-1475"
+      ],
+      "summary": "Jinja has a sandbox breakout through indirect reference to format method",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-56326",
+      "fix_versions": [
+        "3.1.5"
+      ],
+      "published": "2024-12-23T17:56:08Z",
+      "modified": "2026-09-10T03:50:21.66285525Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "PYSEC-2021-66",
+      "display_id": "PYSEC-2021-66",
+      "aliases": [
+        "CVE-2020-28493",
+        "GHSA-g3rq-g295-4j3m",
+        "SNYK-PYTHON-JINJA2-1012994"
+      ],
+      "summary": null,
+      "link": "https://snyk.io/vuln/SNYK-PYTHON-JINJA2-1012994",
+      "fix_versions": [
+        "2.11.3"
+      ],
+      "published": "2021-02-01T20:15:00Z",
+      "modified": "2023-11-08T04:03:28.543308Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "PYSEC-2026-1471",
+      "display_id": "PYSEC-2026-1471",
+      "aliases": [
+        "CVE-2025-27516",
+        "GHSA-cpwx-vrp4-4pq7"
+      ],
+      "summary": "Jinja2 vulnerable to sandbox breakout through attr filter selecting format method",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-27516",
+      "fix_versions": [
+        "3.1.6"
+      ],
+      "published": "2026-07-07T14:34:50.446969Z",
+      "modified": "2026-07-07T17:46:43.358335981Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "PYSEC-2026-1473",
+      "display_id": "PYSEC-2026-1473",
+      "aliases": [
+        "CVE-2024-22195",
+        "GHSA-h5c8-rqwp-cp95"
+      ],
+      "summary": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-22195",
+      "fix_versions": [
+        "3.1.3"
+      ],
+      "published": "2026-07-07T11:45:29.949639Z",
+      "modified": "2026-07-07T17:46:13.853151947Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "PYSEC-2026-1474",
+      "display_id": "PYSEC-2026-1474",
+      "aliases": [
+        "CVE-2024-34064",
+        "GHSA-h75v-3vvj-5mfj"
+      ],
+      "summary": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-34064",
+      "fix_versions": [
+        "3.1.4"
+      ],
+      "published": "2026-07-07T11:45:41.87528Z",
+      "modified": "2026-07-07T17:46:13.832160246Z"
+    },
+    {
+      "dependency": {
+        "name": "jinja2",
+        "version": "2.11.2"
+      },
+      "id": "PYSEC-2026-1475",
+      "display_id": "PYSEC-2026-1475",
+      "aliases": [
+        "CVE-2024-56326",
+        "GHSA-q2x7-8rv6-6q7h"
+      ],
+      "summary": "Jinja has a sandbox breakout through indirect reference to format method",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-56326",
+      "fix_versions": [
+        "3.1.5"
+      ],
+      "published": "2026-07-07T14:34:47.732576Z",
+      "modified": "2026-07-07T17:46:13.842466429Z"
+    },
+    {
+      "dependency": {
+        "name": "pyyaml",
+        "version": "5.3"
+      },
+      "id": "GHSA-6757-jp84-gxfx",
+      "display_id": "GHSA-6757-jp84-gxfx",
+      "aliases": [
+        "CVE-2020-1747",
+        "PYSEC-2020-96"
+      ],
+      "summary": "Improper Input Validation in PyYAML",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2020-1747",
+      "fix_versions": [
+        "5.3.1"
+      ],
+      "published": "2021-04-20T16:14:24Z",
+      "modified": "2026-05-04T08:57:14.897560893Z"
+    },
+    {
+      "dependency": {
+        "name": "pyyaml",
+        "version": "5.3"
+      },
+      "id": "GHSA-8q59-q68h-6hv4",
+      "display_id": "GHSA-8q59-q68h-6hv4",
+      "aliases": [
+        "CVE-2020-14343",
+        "PYSEC-2021-142"
+      ],
+      "summary": "Improper Input Validation in PyYAML",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+      "fix_versions": [
+        "5.4"
+      ],
+      "published": "2021-03-25T21:26:26Z",
+      "modified": "2026-02-04T03:33:10.792778Z"
+    },
+    {
+      "dependency": {
+        "name": "pyyaml",
+        "version": "5.3"
+      },
+      "id": "PYSEC-2020-96",
+      "display_id": "PYSEC-2020-96",
+      "aliases": [
+        "CVE-2020-1747",
+        "GHSA-6757-jp84-gxfx"
+      ],
+      "summary": null,
+      "link": "https://github.com/advisories/GHSA-6757-jp84-gxfx",
+      "fix_versions": [
+        "5.3.1"
+      ],
+      "published": "2020-03-24T15:15:00Z",
+      "modified": "2026-05-04T08:57:14.897560893Z"
+    },
+    {
+      "dependency": {
+        "name": "pyyaml",
+        "version": "5.3"
+      },
+      "id": "PYSEC-2021-142",
+      "display_id": "PYSEC-2021-142",
+      "aliases": [
+        "CVE-2020-14343",
+        "GHSA-8q59-q68h-6hv4"
+      ],
+      "summary": null,
+      "link": "https://github.com/advisories/GHSA-8q59-q68h-6hv4",
+      "fix_versions": [
+        "5.4"
+      ],
+      "published": "2021-02-09T21:15:00Z",
+      "modified": "2023-11-08T04:02:26.414885Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "GHSA-9hjg-9r4m-mvj7",
+      "display_id": "GHSA-9hjg-9r4m-mvj7",
+      "aliases": [
+        "CVE-2024-47081",
+        "PYSEC-2026-1872"
+      ],
+      "summary": "Requests vulnerable to .netrc credentials leak via malicious URLs",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-47081",
+      "fix_versions": [
+        "2.32.4"
+      ],
+      "published": "2025-06-09T19:06:08Z",
+      "modified": "2026-10-19T20:00:04.71611453Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "GHSA-9wx4-h78v-vm56",
+      "display_id": "GHSA-9wx4-h78v-vm56",
+      "aliases": [
+        "CVE-2024-35195",
+        "PYSEC-2026-1873"
+      ],
+      "summary": "Requests `Session` object does not verify requests after making first request with verify=False",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-35195",
+      "fix_versions": [
+        "2.32.0"
+      ],
+      "published": "2024-05-20T20:15:00Z",
+      "modified": "2026-09-10T03:50:13.740879755Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "GHSA-gc5v-m9x4-r6x2",
+      "display_id": "GHSA-gc5v-m9x4-r6x2",
+      "aliases": [
+        "CVE-2026-25645",
+        "PYSEC-2026-2275"
+      ],
+      "summary": "Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-25645",
+      "fix_versions": [
+        "2.33.0"
+      ],
+      "published": "2026-03-25T16:56:28Z",
+      "modified": "2026-09-10T03:50:39.207922076Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "GHSA-j8r2-6x86-q33q",
+      "display_id": "GHSA-j8r2-6x86-q33q",
+      "aliases": [
+        "CVE-2023-32681",
+        "PYSEC-2023-74"
+      ],
+      "summary": "Unintended leak of Proxy-Authorization header in requests",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2023-32681",
+      "fix_versions": [
+        "2.31.0"
+      ],
+      "published": "2023-05-22T20:36:32Z",
+      "modified": "2026-09-10T03:50:01.756149727Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "GHSA-x84v-xcm2-53pg",
+      "display_id": "GHSA-x84v-xcm2-53pg",
+      "aliases": [
+        "CVE-2018-18074",
+        "PYSEC-2018-28"
+      ],
+      "summary": "Insufficiently Protected Credentials in Requests",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-18074",
+      "fix_versions": [
+        "2.20.0"
+      ],
+      "published": "2018-10-29T19:06:46Z",
+      "modified": "2024-10-21T21:42:55.896669Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "PYSEC-2018-28",
+      "display_id": "PYSEC-2018-28",
+      "aliases": [
+        "CVE-2018-18074",
+        "GHSA-x84v-xcm2-53pg"
+      ],
+      "summary": null,
+      "link": "https://access.redhat.com/errata/RHSA-2019:2035",
+      "fix_versions": [
+        "2.20.0"
+      ],
+      "published": "2018-10-09T17:29:00Z",
+      "modified": "2023-11-08T04:00:04.815794Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "PYSEC-2023-74",
+      "display_id": "PYSEC-2023-74",
+      "aliases": [
+        "CVE-2023-32681",
+        "GHSA-j8r2-6x86-q33q"
+      ],
+      "summary": null,
+      "link": "https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q",
+      "fix_versions": [
+        "2.31.0"
+      ],
+      "published": "2023-05-26T18:15:00Z",
+      "modified": "2023-11-08T04:12:35.436175Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "PYSEC-2026-1872",
+      "display_id": "PYSEC-2026-1872",
+      "aliases": [
+        "CVE-2024-47081",
+        "GHSA-9hjg-9r4m-mvj7"
+      ],
+      "summary": "Requests vulnerable to .netrc credentials leak via malicious URLs",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-47081",
+      "fix_versions": [
+        "2.32.4"
+      ],
+      "published": "2026-07-07T16:02:54.151964Z",
+      "modified": "2026-07-07T17:47:00.332079836Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "PYSEC-2026-1873",
+      "display_id": "PYSEC-2026-1873",
+      "aliases": [
+        "CVE-2024-35195",
+        "GHSA-9wx4-h78v-vm56"
+      ],
+      "summary": "Requests `Session` object does not verify requests after making first request with verify=False",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-35195",
+      "fix_versions": [
+        "2.32.0"
+      ],
+      "published": "2026-07-07T11:45:42.890131Z",
+      "modified": "2026-07-07T17:46:36.762141019Z"
+    },
+    {
+      "dependency": {
+        "name": "requests",
+        "version": "2.19.1"
+      },
+      "id": "PYSEC-2026-2275",
+      "display_id": "PYSEC-2026-2275",
+      "aliases": [
+        "CVE-2026-25645",
+        "GHSA-gc5v-m9x4-r6x2"
+      ],
+      "summary": null,
+      "link": "https://github.com/psf/requests/releases/tag/v2.33.0",
+      "fix_versions": [
+        "2.33.0"
+      ],
+      "published": "2026-03-25T17:16:52.97Z",
+      "modified": "2026-07-13T07:15:43.96490219Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-2xpw-w6gg-jr37",
+      "display_id": "GHSA-2xpw-w6gg-jr37",
+      "aliases": [
+        "CVE-2025-66471",
+        "PYSEC-2026-1994"
+      ],
+      "summary": "urllib3 streaming API improperly handles highly compressed data",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+      "fix_versions": [
+        "2.6.0"
+      ],
+      "published": "2025-12-05T18:15:54Z",
+      "modified": "2026-09-25T17:15:05.968189421Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-34jh-p97f-mpxf",
+      "display_id": "GHSA-34jh-p97f-mpxf",
+      "aliases": [
+        "CVE-2024-37891",
+        "PYSEC-2026-1995"
+      ],
+      "summary": "urllib3's Proxy-Authorization request header isn't stripped during cross-origin redirects",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
+      "fix_versions": [
+        "1.26.19",
+        "2.2.2"
+      ],
+      "published": "2024-06-17T21:37:20Z",
+      "modified": "2026-09-10T03:50:14.811193644Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-38jv-5279-wg99",
+      "display_id": "GHSA-38jv-5279-wg99",
+      "aliases": [
+        "CVE-2026-21441",
+        "PYSEC-2026-1996"
+      ],
+      "summary": "Decompression-bomb safeguards bypassed when following HTTP redirects (streaming API)",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+      "fix_versions": [
+        "2.6.3"
+      ],
+      "published": "2026-01-07T19:18:14Z",
+      "modified": "2026-09-10T03:50:32.562010895Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-g4mx-q9vg-27p4",
+      "display_id": "GHSA-g4mx-q9vg-27p4",
+      "aliases": [
+        "CVE-2023-45803",
+        "PYSEC-2023-212"
+      ],
+      "summary": "urllib3's request body not stripped after redirect from 303 status changes request method to GET",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2023-45803",
+      "fix_versions": [
+        "2.0.7",
+        "1.26.18"
+      ],
+      "published": "2023-10-17T20:15:25Z",
+      "modified": "2026-09-10T03:50:03.70688941Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-gwvm-45gx-3cf8",
+      "display_id": "GHSA-gwvm-45gx-3cf8",
+      "aliases": [
+        "CVE-2018-25091",
+        "PYSEC-2023-207"
+      ],
+      "summary": "Authorization Header forwarded on redirect",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-25091",
+      "fix_versions": [
+        "1.24.2"
+      ],
+      "published": "2023-10-15T21:30:26Z",
+      "modified": "2024-11-18T23:24:00.169548Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-mh33-7rrq-662w",
+      "display_id": "GHSA-mh33-7rrq-662w",
+      "aliases": [
+        "CVE-2019-11324",
+        "PYSEC-2019-133"
+      ],
+      "summary": "Improper Certificate Validation in urllib3",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2019-11324",
+      "fix_versions": [
+        "1.24.2"
+      ],
+      "published": "2019-04-19T16:55:10Z",
+      "modified": "2024-11-18T22:25:21.266722Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-pq67-6m6q-mj2v",
+      "display_id": "GHSA-pq67-6m6q-mj2v",
+      "aliases": [
+        "CVE-2025-50181",
+        "PYSEC-2026-1999"
+      ],
+      "summary": "urllib3 redirects are not disabled when retries are disabled on PoolManager instantiation",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-50181",
+      "fix_versions": [
+        "2.5.0"
+      ],
+      "published": "2025-06-18T17:50:00Z",
+      "modified": "2026-09-10T03:50:25.299291456Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-qccp-gfcp-xxvc",
+      "display_id": "GHSA-qccp-gfcp-xxvc",
+      "aliases": [
+        "CVE-2026-44431",
+        "PYSEC-2026-141"
+      ],
+      "summary": "urllib3: Sensitive headers forwarded across origins in proxied low-level redirects",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
+      "fix_versions": [
+        "2.7.0"
+      ],
+      "published": "2026-05-11T14:51:20Z",
+      "modified": "2026-09-10T03:50:47.27276564Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-r64q-w8jr-g9qp",
+      "display_id": "GHSA-r64q-w8jr-g9qp",
+      "aliases": [
+        "CVE-2019-11236",
+        "PYSEC-2019-132"
+      ],
+      "summary": "Improper Neutralization of CRLF Sequences in urllib3 library for Python",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2019-11236",
+      "fix_versions": [
+        "1.24.3"
+      ],
+      "published": "2022-05-13T01:09:23Z",
+      "modified": "2024-11-18T23:01:35.378516Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-v845-jxx5-vc9f",
+      "display_id": "GHSA-v845-jxx5-vc9f",
+      "aliases": [
+        "CVE-2023-43804",
+        "PYSEC-2023-192"
+      ],
+      "summary": "`Cookie` HTTP header isn't stripped on cross-origin redirects",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2023-43804",
+      "fix_versions": [
+        "2.0.6",
+        "1.26.17"
+      ],
+      "published": "2023-10-02T23:27:05Z",
+      "modified": "2026-09-10T03:49:24.753610811Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-vxq7-64xx-v4gw",
+      "display_id": "GHSA-vxq7-64xx-v4gw",
+      "aliases": [
+        "CVE-2026-97689",
+        "PYSEC-2026-4177"
+      ],
+      "summary": "urllib3: HTTPResponse.stream()/read_chunked() buffers an unbounded chunk-size line into memory",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-97689",
+      "fix_versions": [
+        "2.8.0"
+      ],
+      "published": "2026-09-30T14:46:18Z",
+      "modified": "2026-10-01T17:55:57.514829071Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "GHSA-wqvq-5m8c-6g24",
+      "display_id": "GHSA-wqvq-5m8c-6g24",
+      "aliases": [
+        "CVE-2020-26137",
+        "PYSEC-2020-148"
+      ],
+      "summary": "CRLF injection in urllib3",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2020-26137",
+      "fix_versions": [
+        "1.25.9"
+      ],
+      "published": "2021-06-18T18:46:43Z",
+      "modified": "2024-11-18T22:47:07.79272Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2019-132",
+      "display_id": "PYSEC-2019-132",
+      "aliases": [
+        "CVE-2019-11236",
+        "GHSA-r64q-w8jr-g9qp"
+      ],
+      "summary": null,
+      "link": "https://access.redhat.com/errata/RHSA-2019:2272",
+      "fix_versions": [
+        "1.24.3"
+      ],
+      "published": "2019-04-15T15:29:00Z",
+      "modified": "2023-11-08T04:01:00.047784Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2019-133",
+      "display_id": "PYSEC-2019-133",
+      "aliases": [
+        "CVE-2019-11324",
+        "GHSA-mh33-7rrq-662w"
+      ],
+      "summary": null,
+      "link": "https://access.redhat.com/errata/RHSA-2019:3335",
+      "fix_versions": [
+        "1.24.2"
+      ],
+      "published": "2019-04-18T21:29:00Z",
+      "modified": "2023-11-08T04:01:00.967964Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2020-148",
+      "display_id": "PYSEC-2020-148",
+      "aliases": [
+        "CVE-2020-26137",
+        "GHSA-wqvq-5m8c-6g24"
+      ],
+      "summary": null,
+      "link": "https://github.com/advisories/GHSA-wqvq-5m8c-6g24",
+      "fix_versions": [
+        "1.25.9"
+      ],
+      "published": "2020-09-30T18:15:00Z",
+      "modified": "2023-11-08T04:03:14.251187Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2023-192",
+      "display_id": "PYSEC-2023-192",
+      "aliases": [
+        "CVE-2023-43804",
+        "GHSA-v845-jxx5-vc9f"
+      ],
+      "summary": null,
+      "link": "https://github.com/urllib3/urllib3/security/advisories/GHSA-v845-jxx5-vc9f",
+      "fix_versions": [
+        "2.0.6",
+        "1.26.17"
+      ],
+      "published": "2023-10-04T17:15:00Z",
+      "modified": "2023-11-08T04:13:33.452167Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2023-207",
+      "display_id": "PYSEC-2023-207",
+      "aliases": [
+        "CVE-2018-25091",
+        "GHSA-gwvm-45gx-3cf8"
+      ],
+      "summary": null,
+      "link": "https://github.com/urllib3/urllib3/issues/1510",
+      "fix_versions": [
+        "1.24.2"
+      ],
+      "published": "2023-10-15T19:15:00Z",
+      "modified": "2026-06-10T17:02:48.915096311Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2023-212",
+      "display_id": "PYSEC-2023-212",
+      "aliases": [
+        "CVE-2023-45803",
+        "GHSA-g4mx-q9vg-27p4"
+      ],
+      "summary": null,
+      "link": "https://github.com/urllib3/urllib3/security/advisories/GHSA-g4mx-q9vg-27p4",
+      "fix_versions": [
+        "2.0.7",
+        "1.26.18"
+      ],
+      "published": "2023-10-17T20:15:00Z",
+      "modified": "2023-11-08T04:13:39.16545Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-141",
+      "display_id": "PYSEC-2026-141",
+      "aliases": [
+        "CVE-2026-44431",
+        "GHSA-qccp-gfcp-xxvc"
+      ],
+      "summary": null,
+      "link": "https://github.com/urllib3/urllib3/security/advisories/GHSA-qccp-gfcp-xxvc",
+      "fix_versions": [
+        "2.7.0"
+      ],
+      "published": "2026-05-13T16:16:57.15Z",
+      "modified": "2026-05-20T09:19:20.983812Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-1994",
+      "display_id": "PYSEC-2026-1994",
+      "aliases": [
+        "CVE-2025-66471",
+        "GHSA-2xpw-w6gg-jr37"
+      ],
+      "summary": "urllib3 streaming API improperly handles highly compressed data",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+      "fix_versions": [
+        "2.6.0"
+      ],
+      "published": "2026-07-07T16:03:12.332335Z",
+      "modified": "2026-07-07T17:48:15.379954669Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-1995",
+      "display_id": "PYSEC-2026-1995",
+      "aliases": [
+        "CVE-2024-37891",
+        "GHSA-34jh-p97f-mpxf"
+      ],
+      "summary": "urllib3's Proxy-Authorization request header isn't stripped during cross-origin redirects",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
+      "fix_versions": [
+        "1.26.19",
+        "2.2.2"
+      ],
+      "published": "2026-07-07T14:34:34.848392Z",
+      "modified": "2026-07-07T17:48:15.400192088Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-1996",
+      "display_id": "PYSEC-2026-1996",
+      "aliases": [
+        "CVE-2026-21441",
+        "GHSA-38jv-5279-wg99"
+      ],
+      "summary": "Decompression-bomb safeguards bypassed when following HTTP redirects (streaming API)",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+      "fix_versions": [
+        "2.6.3"
+      ],
+      "published": "2026-07-07T16:03:16.841533Z",
+      "modified": "2026-07-07T17:48:15.382053236Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-1999",
+      "display_id": "PYSEC-2026-1999",
+      "aliases": [
+        "CVE-2025-50181",
+        "GHSA-pq67-6m6q-mj2v"
+      ],
+      "summary": "urllib3 redirects are not disabled when retries are disabled on PoolManager instantiation",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-50181",
+      "fix_versions": [
+        "2.5.0"
+      ],
+      "published": "2026-07-07T16:02:55.519678Z",
+      "modified": "2026-07-07T17:47:54.161376347Z"
+    },
+    {
+      "dependency": {
+        "name": "urllib3",
+        "version": "1.23"
+      },
+      "id": "PYSEC-2026-4177",
+      "display_id": "PYSEC-2026-4177",
+      "aliases": [
+        "CVE-2026-97689",
+        "GHSA-vxq7-64xx-v4gw"
+      ],
+      "summary": "urllib3: HTTPResponse.stream()/read_chunked() buffers an unbounded chunk-size line into memory",
+      "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-97689",
+      "fix_versions": [
+        "2.8.0"
+      ],
+      "published": "2026-10-01T16:38:41.0989Z",
+      "modified": "2026-10-01T17:45:18.336090182Z"
+    }
+  ],
+  "adverse_statuses": []
+}

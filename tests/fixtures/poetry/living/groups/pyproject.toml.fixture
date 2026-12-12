@@ -1,0 +1,29 @@
+[project]
+name = "demo-app"
+version = "0.1.0"
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "requests[socks] (==2.19.1)",
+    "jinja2 (==2.11.2)",
+    "six",
+]
+
+[project.optional-dependencies]
+extra-feature = ["packaging (==21.0)"]
+
+[dependency-groups]
+dev = ["click (==7.0)"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+markupsafe = "1.1.1"
+pyyaml = "5.3"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

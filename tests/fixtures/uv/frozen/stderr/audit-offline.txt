@@ -1,0 +1,3 @@
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+warning: The `--output-format json` option is experimental and the schema may change without warning. Pass `--preview-features json-output` to disable this warning.
+error: Network connectivity is disabled, but the requested data wasn't found in the cache for: `https://api.osv.dev/v1/querybatch`

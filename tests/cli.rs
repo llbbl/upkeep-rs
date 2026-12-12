@@ -684,6 +684,7 @@ fn write_finding_uv_stub(directory: &Path) -> PathBuf {
             .join("tests")
             .join("fixtures")
             .join("uv")
+            .join("frozen")
             .join("audit.json"),
     )
     .expect("read audit fixture");
@@ -793,6 +794,7 @@ fn poetry_fixture(name: &str) -> String {
             .join("tests")
             .join("fixtures")
             .join("poetry")
+            .join("frozen")
             .join(name),
     )
     .expect("read poetry fixture")

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "click",
+    "installed_status": "not-installed",
+    "version": "7.0",
+    "latest_version": "8.5.1",
+    "description": "Composable command line interface toolkit"
+  },
+  {
+    "name": "jinja2",
+    "installed_status": "not-installed",
+    "version": "2.11.2",
+    "latest_version": "3.1.6",
+    "description": "A very fast and expressive template engine."
+  },
+  {
+    "name": "packaging",
+    "installed_status": "not-installed",
+    "version": "21.0",
+    "latest_version": "26.4",
+    "description": "Core utilities for Python packages"
+  },
+  {
+    "name": "requests",
+    "installed_status": "not-installed",
+    "version": "2.19.1",
+    "latest_version": "2.34.2",
+    "description": "Python HTTP for Humans."
+  },
+  {
+    "name": "six",
+    "installed_status": "not-installed",
+    "version": "1.17.0",
+    "latest_version": "1.17.0",
+    "description": "Python 2 and 3 compatibility utilities"
+  }
+]

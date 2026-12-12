@@ -1,0 +1,5 @@
+error: unexpected argument '--format' found
+
+Usage: uv tree [OPTIONS]
+
+For more information, try '--help'.

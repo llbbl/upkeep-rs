@@ -1,11 +1,41 @@
 # Poetry output fixtures
 
-Real output from `Poetry 2.4.2`, captured against a throwaway Python project
+Real output from `Poetry 2.4.2`, captured against throwaway Python projects
 created for the purpose. Nothing here comes from any user's project.
+`../README.md` explains the frozen and living sets and how to refresh the living
+one.
 
-The throwaway project pinned deliberately stale versions so that the listing had
-something to report, and left `six` unpinned so that one direct dependency would
-be *current*:
+## Inventory
+
+| File | Set | What it pins |
+| --- | --- | --- |
+| `frozen/show-latest.json` | frozen | The full listing's shape; see below. Lock not retained, never regenerate; `living/groups` is its successor. |
+| `frozen/show-latest-top-level.json` | frozen | The direct-dependency listing the scope diff reads; see below. Lock not retained, never regenerate. |
+| `frozen/show-renamed-latest.json` | frozen | Hand-written drift: two entries whose `latest_version` is renamed to `latest`. No test yet. |
+| `frozen/stderr/show-no-lockfile.txt` | frozen | Stderr of `poetry show --latest --format json` with `POETRY_VIRTUALENVS_CREATE=false` in a project with no `poetry.lock` (exit 1). No test yet. |
+| `frozen/probe/show-format-current.stderr` | frozen | Poetry 2.4.2 rejecting the probe value for `--format`, listing `json`. |
+| `frozen/probe/show-unknown-option.stderr` | frozen | Poetry 2.4.2 for a flag it does not have, which is how a Poetry predating `poetry show --format` answers. |
+| `living/VERSIONS` | living | Poetry version, platform and UTC date of the last refresh. |
+| `living/groups/pyproject.toml.fixture` | living | Stale pins: `requests[socks]==2.19.1`, `jinja2==2.11.2`, unpinned `six`, `packaging==21.0` in an extra, `click==7.0` in `dev`, and an optional `docs` group (`markupsafe==1.1.1`, `pyyaml==5.3`) that `poetry show` does not read, so `pyyaml` is absent. |
+| `living/groups/poetry.lock.fixture` | living | Lock for `groups`. |
+| `living/groups/show-latest.json` | living | Full listing for `groups`. |
+| `living/groups/show-latest-top-level.json` | living | Direct-dependency listing for `groups`. |
+| `living/sources/pyproject.toml.fixture` | living | `six` from the index and `localpkg` as a `develop` path dependency. |
+| `living/sources/poetry.lock.fixture` | living | Lock for `sources`. |
+| `living/sources/show-latest.json` | living | Full listing for `sources`; Poetry reports `localpkg`'s version as `1.1.0 ../localpkg`, and the adapter does not yet leave that entry out. |
+| `living/sources/show-latest-top-level.json` | living | Direct-dependency listing for `sources`. |
+| `living/localpkg/pyproject.toml.fixture` | living | The path dependency of `sources`; not a project of its own. |
+| `living/current/pyproject.toml.fixture` | living | Unpinned `six` and `idna`, re-locked on every refresh. |
+| `living/current/poetry.lock.fixture` | living | Lock for `current`. |
+| `living/current/show-latest.json` | living | Full listing for `current`: nothing outdated. |
+| `living/current/show-latest-top-level.json` | living | Direct-dependency listing for `current`. |
+
+## The project behind the frozen listings
+
+It pinned deliberately stale versions so that the listing had something to
+report, and left `six` unpinned so that one direct dependency would be
+*current*. Its lockfile was not kept, so these captures can never be
+regenerated:
 
 ```toml
 [project]
@@ -37,7 +67,7 @@ build-backend = "poetry.core.masonry.api"
 `pyparsing`, and `pysocks` are all transitive, which is what makes the scope diff
 below testable.
 
-## `show-latest.json`
+## `frozen/show-latest.json`
 
 `poetry show --latest --format json`, run with `POETRY_VIRTUALENVS_CREATE=false`
 and after `poetry install`. Pretty-printed with `jq '.'` — Poetry emits it as one
@@ -59,7 +89,7 @@ Three things it is here to pin:
   nothing. Verified against this project that the derived outdated subset is
   exactly the ten names `poetry show --outdated` returns.
 
-## `show-latest-top-level.json`
+## `frozen/show-latest-top-level.json`
 
 `poetry show --latest --top-level --format json`, captured the same way and
 pretty-printed the same way. Seven entries, the project's seven direct

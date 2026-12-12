@@ -1,0 +1,16 @@
+[
+  {
+    "name": "idna",
+    "installed_status": "not-installed",
+    "version": "3.22",
+    "latest_version": "3.22",
+    "description": "Internationalized Domain Names in Applications (IDNA)"
+  },
+  {
+    "name": "six",
+    "installed_status": "not-installed",
+    "version": "1.17.0",
+    "latest_version": "1.17.0",
+    "description": "Python 2 and 3 compatibility utilities"
+  }
+]

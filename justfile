@@ -27,6 +27,11 @@ test:
 test-installer:
   bash ./tests/install.sh
 
+# Refresh the living Python fixtures by hand (uv, poetry or all); needs uv, Poetry,
+# jq and the network. Kept out of `just check` because CI installs neither tool.
+capture-python-fixtures tool="all":
+  bash ./scripts/capture-python-fixtures.sh {{tool}}
+
 # Exercise the release rules with the policy-pinned git-cliff 2.14.2.
 # Kept out of `just check` so ordinary Rust development needs no external tool.
 test-release-policy:

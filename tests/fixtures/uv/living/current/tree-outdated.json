@@ -1,0 +1,68 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "workspace_root": "/workspace/current",
+  "workspace": {
+    "path": "/workspace/current",
+    "id": "workspace+/workspace/current"
+  },
+  "roots": [
+    {
+      "id": "current-demo==0.1.0@virtual+/workspace/current/"
+    }
+  ],
+  "inverted": false,
+  "members": [
+    {
+      "name": "current-demo",
+      "path": "/workspace/current/",
+      "id": "current-demo==0.1.0@virtual+/workspace/current/"
+    }
+  ],
+  "resolution": {
+    "current-demo==0.1.0@virtual+/workspace/current/": {
+      "name": "current-demo",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/current/"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "idna==3.22@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "six==1.17.0@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "idna==3.22@registry+https://pypi.org/simple": {
+      "name": "idna",
+      "version": "3.22",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "six==1.17.0@registry+https://pypi.org/simple": {
+      "name": "six",
+      "version": "1.17.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "workspace+/workspace/current": {
+      "kind": "workspace",
+      "path": "/workspace/current",
+      "dependencies": []
+    }
+  }
+}
