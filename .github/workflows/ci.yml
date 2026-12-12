@@ -20,10 +20,12 @@ jobs:
       - name: Install just and pinned git-cliff
         uses: taiki-e/install-action@v2
         with:
-          tool: just,git-cliff@2.13.1
+          tool: just,git-cliff@2.14.2
           fallback: none
       - name: Test release policy
         run: just test-release-policy
+      - name: Test pull request title rules
+        run: just test-subject-policy
 
   test:
     name: Test

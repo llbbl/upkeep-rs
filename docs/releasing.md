@@ -12,7 +12,7 @@ just changelog-preview
 
 Do not bump versions or create tags by hand during the normal release flow.
 
-The bump rules are verified against the pinned `git-cliff 2.13.1` used by both
+The bump rules are verified against the pinned `git-cliff 2.14.2` used by both
 pull-request CI and the release workflow. Run the same isolated fixture locally
 when changing `cliff.toml` or release automation:
 
@@ -24,30 +24,52 @@ This check downloads no project dependencies, but it requires that exact
 `git-cliff` version. It is deliberately separate from `just check`, so the
 ordinary Rust development loop and Cargo cache do not depend on a release tool.
 
-## Pre-1.0 version policy
+## Version policy
 
-The project remains on the current minor line until Logan explicitly marks the
-next minor milestone. While the crate is pre-1.0:
+Major releases are disabled. Every version is `0.MINOR.PATCH`, and the commits
+merged since the last release decide which number moves:
 
-- `feat:` is an honest feature entry in the changelog and bumps **patch** (for
-  example, `0.4.0` to `0.4.1`).
-- `feat!:` or a `BREAKING CHANGE` footer is an explicit breaking feature and
-  bumps **minor** (for example, `0.4.7` to `0.5.0`). Merge one only when the next
-  minor milestone has been approved.
+- `feat:` releases the next **minor** (for example, `0.4.7` to `0.5.0`). It takes
+  precedence over any patch-level commit in the same range.
 - `fix:`, `perf:`, `refactor:`, `revert:`, `build:`, and releasable `chore:`
-  commits bump patch.
+  commits release the next **patch**.
 - `docs:`, `style:`, `test:`, `ci:`, `chore(release):`, and routine
   `chore(deps):` commits do not release. A security-relevant `chore(deps):`
   remains releasable.
+- A breaking marker stops the release. `just next-version` fails when any commit
+  since the last release has `!` before the colon of its subject, or a footer
+  line that starts with `BREAKING CHANGE` or `BREAKING-CHANGE` followed by `:`
+  or ` #`. It never chooses a bigger version instead.
 
 Keep prefixes truthful; do not label a feature as a fix to control the version.
-Single-commit pull requests preserve that conventional commit when merged.
-Multi-commit pull requests are squash-merged, so their final squash title and
-body must carry the intended prefix and any breaking-change marker.
+Pull requests are squash-merged and the pull request title becomes the commit
+subject on `main`, so the title decides the release. `just test-subject-policy`
+runs the rules a title is checked against, and the `PR title` check applies them
+to every pull request.
 
-The release workflow caps automatic major bumps. Before 1.0 this means a
-breaking change can advance the minor version but can never automatically
-publish `1.0.0`.
+Three things enforce the major-version rule independently: `just next-version`
+refuses a manifest, a tag, or a computed version outside `0.MINOR.PATCH`; both
+release workflows refuse a tag that is not `v0.MINOR.PATCH`; and a repository
+ruleset blocks creating any tag that matches `v1` or higher.
+
+Computing the next version reads only local commits and tags. It makes no
+network requests, and when it fails it prints git-cliff's own error.
+
+### If a breaking marker reaches `main`
+
+The automatic release stays blocked for as long as the marked commit is newer
+than the last release tag. Cut one release by hand to move past it:
+
+```bash
+just set-version 0.Y.Z
+git cliff --tag v0.Y.Z -o CHANGELOG.md
+git add CHANGELOG.md
+just commit-version
+git push --atomic origin main v0.Y.Z
+```
+
+Pushing the tag starts the release workflow. Automation resumes with the next
+merge.
 
 ## `main` moves after a merge, not at it
 

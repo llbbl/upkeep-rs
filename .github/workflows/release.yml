@@ -23,9 +23,23 @@ env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  # Every other job waits on this one, so a tag outside v0.MINOR.PATCH is never
+  # checked out, built or published, whoever pushed it.
+  tag:
+    name: Tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse a tag that is not v0.MINOR.PATCH
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::tag ${RELEASE_TAG} is not v0.MINOR.PATCH; major releases are disabled"
+            exit 1
+          fi
+
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    needs: tag
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -76,6 +90,7 @@ jobs:
   msrv:
     name: MSRV
     runs-on: ubuntu-latest
+    needs: tag
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -199,6 +214,7 @@ jobs:
           args: --latest --strip header
         env:
           OUTPUT: CHANGELOG.md
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

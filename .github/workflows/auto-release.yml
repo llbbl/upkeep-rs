@@ -38,7 +38,7 @@ jobs:
       - name: Install just and pinned git-cliff
         uses: taiki-e/install-action@v2
         with:
-          tool: just,git-cliff@2.13.1
+          tool: just,git-cliff@2.14.2
           fallback: none
 
       - name: Test release policy
@@ -73,10 +73,9 @@ jobs:
             echo "::error::Cargo.toml says ${current} but the last tag is ${last_tag}; refusing to release"
             exit 1
           fi
-          # `next-version` keeps ordinary pre-1.0 features on the current minor
-          # line, maps explicit breaking changes to minor, and prints only the
-          # version on stdout. A major-bump cap warning goes to stderr, so it shows
-          # in the log without polluting this.
+          # `next-version` fails on a breaking marker and otherwise prints only the
+          # version on stdout: a minor for a feature, a patch for other releasing
+          # types, or the current version when nothing releases.
           next=$(just next-version)
           echo "current=$current next=$next"
           # Only ever move forward.
@@ -89,6 +88,10 @@ jobs:
             echo "No releasable commits since v${current}; nothing to release."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
+            if [[ ! "v${next}" =~ ^v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::error::computed tag v${next} is not v0.MINOR.PATCH; major releases are disabled"
+              exit 1
+            fi
             echo "release=true" >> "$GITHUB_OUTPUT"
             echo "tag=v${next}" >> "$GITHUB_OUTPUT"
           fi
@@ -112,6 +115,8 @@ jobs:
         run: git cliff --tag "$TAG" -o CHANGELOG.md
         env:
           TAG: ${{ steps.compute.outputs.tag }}
+          # The changelog links pull requests, so git-cliff queries the GitHub API here.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Commit and tag
         if: steps.compute.outputs.release == 'true'
