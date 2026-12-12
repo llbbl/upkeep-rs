@@ -9,7 +9,9 @@ living sets and how to refresh the living one.
 
 | File | Set | What it pins |
 | --- | --- | --- |
-| `frozen/tree-outdated.json` | frozen | The graph shape the adapter walks; see below. Lock not retained, never regenerate; `living/groups` is its successor. |
+| `frozen/tree-outdated.json` | frozen | The graph shape the adapter walks; see below. Lock not retained, never regenerate; `living/groups` is its successor. Predates `--all-groups`, so it has no `docs` group root. |
+| `frozen/tree-groups-default.json` | frozen | `uv tree --outdated --frozen --format json` on `living/groups`, captured in the same minute as the next row: 3 roots, 11 checked, 8 outdated, no `pyyaml`. |
+| `frozen/tree-groups-all.json` | frozen | The same project and lock with `--all-groups` added before `--format`: a fourth root for the `docs` group, and `pyyaml` with it, so 12 checked and 9 outdated. |
 | `frozen/audit.json` | frozen | No finding carries a severity; see below. Lock not retained, never regenerate. |
 | `frozen/tree-offline.json` | frozen | `UV_CACHE_DIR=<empty> UV_OFFLINE=1 uv tree --outdated --frozen --format json` on the `groups` project: exit 0 and no `latest_version` anywhere, so 11 checked and 0 outdated. |
 | `frozen/tree-unknown-package.json` | frozen | A locked package the index does not know gets no `latest_version`: 2 checked, 1 outdated. Captured from `frozen/projects/unknown-package`. |
@@ -27,9 +29,9 @@ living sets and how to refresh the living one.
 | `frozen/probe/tree-legacy.stderr` | frozen | uv 0.7.11, whose `uv tree` has no `--format`. |
 | `frozen/probe/audit-legacy.stderr` | frozen | uv 0.7.11, which has no `audit` subcommand. |
 | `living/VERSIONS` | living | uv version, platform and UTC date of the last refresh. |
-| `living/groups/pyproject.toml.fixture` | living | Stale pins: `requests[socks]==2.19.1`, `jinja2==2.11.2`, `packaging==21.0` in an extra, `click==7.0` in `dev`, a non-default `docs` group (`markupsafe==1.1.1`, `pyyaml==5.3`) that `uv tree` does not read, so `pyyaml` is absent, and a win32-only `colorama`. |
+| `living/groups/pyproject.toml.fixture` | living | Stale pins: `requests[socks]==2.19.1`, `jinja2==2.11.2`, `packaging==21.0` in an extra, `click==7.0` in `dev`, a non-default `docs` group (`markupsafe==1.1.1`, `pyyaml==5.3`) that only `--all-groups` reads, and a win32-only `colorama`. |
 | `living/groups/uv.lock.fixture` | living | Lock for `groups`. |
-| `living/groups/tree-outdated.json` | living | `uv tree` capture for `groups`. |
+| `living/groups/tree-outdated.json` | living | `uv tree` capture for `groups`, including the `docs` group root and `pyyaml`. |
 | `living/groups/audit.json` | living | `uv audit` capture for `groups`. |
 | `living/workspace/pyproject.toml.fixture` | living | Workspace root `ws-root`, depending on its two members. |
 | `living/workspace/packages/alpha/pyproject.toml.fixture` | living | Member `alpha`: `jinja2==2.11.2`. |
@@ -87,9 +89,9 @@ Everything the adapter reads is verbatim. Three things it is here to pin:
 - `latest_version` is **absent** on a package that is already current
 
 Note what is not here. The `docs` group is missing because it is not a default
-dependency group, and `colorama` is missing because its `sys_platform == 'win32'`
-marker does not hold on the machine that captured this. Both are uv's own
-default view of the project, and the adapter reports what uv reports.
+dependency group and this capture predates `--all-groups`, and `colorama` is
+missing because its `sys_platform == 'win32'` marker does not hold on the
+machine that captured this.
 
 ## `frozen/audit.json`
 
@@ -108,5 +110,7 @@ therefore normalizes to `unknown`, which satisfies every
 
 `frozen/tree-offline.json` and `frozen/tree-unknown-package.json` had the same
 two edits as `frozen/tree-outdated.json`: `wheels` removed and the project path
-rewritten to `/workspace/<project>`. The hand-made drift payloads were
+rewritten to `/workspace/<project>`. `frozen/tree-groups-default.json` and
+`frozen/tree-groups-all.json` went through the capture script's own `jq` filter,
+which makes the same two edits. The hand-made drift payloads were
 pretty-printed. The stderr and probe files are byte-for-byte what uv wrote.

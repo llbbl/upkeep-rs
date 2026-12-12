@@ -549,7 +549,7 @@ meaning grows as capabilities are added — but do not narrow it to
 `--require-complete=outdated` on a Poetry project, because that is exactly the
 combination that goes green with nothing scanned.
 
-**Only read-only invocations are used** — `uv tree --outdated --frozen`,
+**Only read-only invocations are used** — `uv tree --outdated --frozen --all-groups`,
 `uv audit --frozen`, and `poetry show --latest [--top-level] --format json`.
 Nothing here locks, syncs, or edits the project; a project with no `uv.lock` or
 `poetry.lock` fails with the manager's own message rather than creating one, and
@@ -564,11 +564,14 @@ with `poetry env use <python>` or `poetry install`.
 
 **The manager's own settings and environment still apply.** `uv audit` honours
 `[tool.uv.audit] ignore`, so an ignored advisory is absent from `findings` and
-nothing in the payload says so. `uv tree` lists only the dependencies that apply
+nothing in the payload says so. `uv tree` is asked for every dependency group,
+the same groups `uv audit` scans, but it lists only the dependencies that apply
 to the interpreter and platform `uv` discovers, so a dependency behind a marker
 such as `sys_platform == 'win32'` is not in `outdated` on another platform.
-`uv audit` covers the whole lockfile, so a finding in such a package is reported
-with `scope: unknown`.
+`uv audit` covers the whole lockfile whatever the platform, so a finding in such
+a package is reported with `scope: unknown`. Poetry is asked only for its default
+groups, so a package that exists only in an optional Poetry group is not in
+`outdated`.
 
 ```bash
 # Coverage gate. Name the capabilities in CI: the bare form means "every

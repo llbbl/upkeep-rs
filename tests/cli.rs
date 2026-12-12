@@ -1367,6 +1367,57 @@ fn cli_python_uv_audit_summary_without_findings_fails_security() {
     );
 }
 
+/// `uv audit` scans every dependency group, so the tree has to be asked for
+/// them too; the stub answers with the `docs` group only when `--all-groups` is passed.
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_outdated_covers_non_default_groups() {
+    let project = create_temp_uv_project("uv-all-groups");
+    let stub = write_stub(
+        project.path(),
+        "uv-groups-stub",
+        &format!(
+            "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then\n\
+             for arg in \"$@\"; do\n\
+             if [ \"$arg\" = \"--all-groups\" ]; then cat '{}'; exit 0; fi\n\
+             done\n\
+             cat '{}'; exit 0\n\
+             fi\n\
+             if [ \"$1\" = \"audit\" ]; then cat '{}'; exit 1; fi\n\
+             exit 2\n",
+            fixture_path("uv/frozen/tree-groups-all.json"),
+            fixture_path("uv/frozen/tree-groups-default.json"),
+            fixture_path("uv/frozen/audit.json"),
+        ),
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    assert_eq!(status, Some(0), "{json}");
+    assert_eq!(json["complete"], Value::Bool(true), "{json}");
+    assert_eq!(json["outdated"]["checked"], Value::from(12));
+
+    let pyyaml = json["outdated"]["packages"]
+        .as_array()
+        .expect("packages array")
+        .iter()
+        .find(|package| package["name"] == "pyyaml")
+        .unwrap_or_else(|| panic!("pyyaml missing from outdated: {json}"));
+    assert_eq!(pyyaml["groups"], serde_json::json!(["docs"]));
+    assert_eq!(pyyaml["scope"], Value::from("direct"));
+
+    let findings = json["security"]["findings"]
+        .as_array()
+        .expect("findings array");
+    let pyyaml_finding = findings
+        .iter()
+        .find(|finding| finding["package"] == "pyyaml")
+        .expect("the audit fixture has a pyyaml finding");
+    assert_eq!(pyyaml_finding["scope"], Value::from("direct"));
+    for finding in findings {
+        assert_ne!(finding["scope"], Value::from("unknown"), "{finding}");
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn cli_python_poetry_listing_without_latest_versions_fails_outdated() {

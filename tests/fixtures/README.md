@@ -60,7 +60,7 @@ The script, `scripts/capture-python-fixtures.sh`:
    edited manifest without upgrading anything else, and re-locks `current` to
    the newest releases every time;
 3. runs the adapter's own commands in each project: `uv tree --outdated
-   --frozen --format json` and `uv audit --frozen --output-format json`, or
+   --frozen --all-groups --format json` and `uv audit --frozen --output-format json`, or
    `poetry show --latest --format json` and
    `poetry show --latest --top-level --format json` with
    `POETRY_VIRTUALENVS_CREATE=false`;

@@ -492,6 +492,21 @@ it is not `total - skipped`; the Rust side documents at length
 ([commands.md](./commands.md#how-to-read-total-and-checked)) why mixing those
 units invents comparisons that never happened. The same rule holds here.
 
+The two managers do not cover the same sections. Under `uv`, `checked` covers
+every dependency group, default or not, which is what `uv audit` scans, so a
+package that only a `docs` group pulls in is counted and its findings carry a
+scope. The groups match but the environments do not: `uv tree` lists only what
+installs under the interpreter and platform it runs on, while `uv audit` covers
+the whole lockfile, so a finding in a locked version that does not install here
+keeps `scope: unknown`. Under Poetry, `checked` covers only the groups Poetry
+installs by default: a package that exists only in an optional group is not in
+`checked` or `packages`.
+
+`uv` can lock more than one version of a package, for groups or extras declared
+in `[tool.uv] conflicts`. Each version is counted once in `checked` and, when
+outdated, is its own entry in `packages` with its own `scope` and `groups`; tell
+them apart by `current`. A finding takes the scope of the version it names.
+
 A dependency that does not come from a package index — a path, a git
 repository, a direct URL — has no index release to compare against, so it is
 left out of both `checked` and `packages` under either manager. That includes a

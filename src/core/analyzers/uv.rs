@@ -80,7 +80,10 @@ const UPGRADE_HINT: &str =
 /// never writes one. Every invocation in this module is `--frozen` or `--locked`
 /// for that reason — `lock --upgrade`, `sync`, `add`, and `remove` all mutate the
 /// project being inspected.
-const TREE_ARGS: [&str; 4] = ["tree", "--outdated", "--frozen", "--format"];
+///
+/// `--all-groups` matches what `uv audit` scans, so a finding in a non-default
+/// group still gets a scope. `--format` stays last because the caller appends its value.
+const TREE_ARGS: [&str; 5] = ["tree", "--outdated", "--frozen", "--all-groups", "--format"];
 
 /// `uv audit`'s arguments, with the format value left to the caller.
 const AUDIT_ARGS: [&str; 3] = ["audit", "--frozen", "--output-format"];
@@ -185,7 +188,7 @@ impl Uv {
         )
     }
 
-    /// Runs `uv tree --outdated --frozen --format json` and normalizes it.
+    /// Runs `uv tree --outdated --frozen --all-groups --format json` and normalizes it.
     ///
     /// The [`ScopeIndex`] comes back alongside the report because `uv audit`
     /// names only a package and a version; direct-versus-transitive is a fact
@@ -566,21 +569,26 @@ fn is_registry(source: Option<&Value>) -> bool {
 
 /// Which packages are direct dependencies, for joining `uv audit` findings to a
 /// scope they cannot report themselves.
+///
+/// Keyed by name and locked version, because uv can lock two versions of one
+/// package (conflicting groups or extras, platform-split pins) and each has its
+/// own place in the graph.
 #[derive(Debug, Default)]
 pub struct ScopeIndex {
-    scopes: HashMap<String, PythonDependencyScope>,
+    scopes: HashMap<(String, String), PythonDependencyScope>,
 }
 
 impl ScopeIndex {
-    /// The scope recorded for a package, or [`PythonDependencyScope::Unknown`]
-    /// when the graph was never built or does not mention it.
+    /// The scope recorded for a locked package, or
+    /// [`PythonDependencyScope::Unknown`] when the graph was never built or does
+    /// not hold that version.
     ///
     /// `Unknown` is a real answer here rather than a fallback: when the outdated
     /// capability did not run there is no graph, and a finding that cannot be
     /// established as direct must not be filed as transitive to fill the field.
-    pub fn get(&self, name: &str) -> PythonDependencyScope {
+    pub fn get(&self, name: &str, version: &str) -> PythonDependencyScope {
         self.scopes
-            .get(&normalize_package_name(name))
+            .get(&(normalize_package_name(name), version.to_string()))
             .copied()
             .unwrap_or(PythonDependencyScope::Unknown)
     }
@@ -806,7 +814,10 @@ pub fn normalize_tree_with_scopes(tree: &UvTree) -> (PythonOutdatedReport, Scope
 
         checked += 1;
         let normalized_name = normalize_package_name(name);
-        scopes.insert(normalized_name.clone(), graph.scope(id));
+        scopes.insert(
+            (normalized_name.clone(), current.to_string()),
+            graph.scope(id),
+        );
 
         // uv omits `latest_version` for a package that is already current, so a
         // present-and-different value is the whole outdated signal. "Different"
@@ -956,7 +967,10 @@ pub fn normalize_audit(
                 .map(str::trim)
                 .filter(|summary| !summary.is_empty())
                 .map(str::to_string),
-            scope: scopes.get(&vulnerability.dependency.name),
+            scope: scopes.get(
+                &vulnerability.dependency.name,
+                &vulnerability.dependency.version,
+            ),
             fixed_versions: vulnerability.fix_versions.clone(),
         })
         .collect();
@@ -1033,6 +1047,61 @@ mod tests {
     fn parsed_tree(relative: &str) -> UvTree {
         serde_json::from_value(json_fixture(relative))
             .unwrap_or_else(|err| panic!("{relative} is not a uv tree: {err}"))
+    }
+
+    /// The version the tree locks for `name`, for looking its scope up.
+    fn locked(tree: &UvTree, name: &str) -> String {
+        tree.resolution
+            .values()
+            .find(|node| {
+                node.name.as_deref() == Some(name)
+                    && node_kind(node.kind.as_ref()) == NodeKind::Package
+            })
+            .and_then(|node| node.version.clone())
+            .unwrap_or_else(|| panic!("{name} is not a package in the tree"))
+    }
+
+    /// uv locks both versions when two groups conflict; real uv 0.12.8 printed
+    /// this shape for groups declared in `[tool.uv] conflicts`.
+    #[test]
+    fn two_locked_versions_of_one_package_keep_their_own_scopes() {
+        let registry = r#"{"registry":{"url":"https://pypi.org/simple"}}"#;
+        let tree: UvTree = serde_json::from_str(&format!(
+            r#"{{"roots":[{{"id":"app:old"}},{{"id":"app:new"}},{{"id":"app"}}],"resolution":{{
+                "app":{{"name":"app","version":"0.1.0","source":{{"virtual":"."}},"kind":"package","dependencies":[]}},
+                "app:old":{{"name":"app","version":"0.1.0","source":{{"virtual":"."}},"kind":{{"group":"old"}},"dependencies":[{{"id":"urllib3==1.26.5"}}]}},
+                "app:new":{{"name":"app","version":"0.1.0","source":{{"virtual":"."}},"kind":{{"group":"new"}},"dependencies":[{{"id":"types-requests==2.31.0"}}]}},
+                "urllib3==1.26.5":{{"name":"urllib3","version":"1.26.5","source":{registry},"kind":"package","dependencies":[]}},
+                "types-requests==2.31.0":{{"name":"types-requests","version":"2.31.0","source":{registry},"kind":"package","dependencies":[{{"id":"urllib3==2.8.0"}}]}},
+                "urllib3==2.8.0":{{"name":"urllib3","version":"2.8.0","source":{registry},"kind":"package","dependencies":[]}}
+            }}}}"#
+        ))
+        .expect("parse tree");
+        check_tree_shape(&tree).expect("a readable tree");
+        let (report, scopes) = normalize_tree_with_scopes(&tree);
+        assert_eq!(report.checked, 3);
+
+        let audit: UvAudit = serde_json::from_str(
+            r#"{"vulnerabilities":[
+                {"id":"A","dependency":{"name":"urllib3","version":"1.26.5"}},
+                {"id":"B","dependency":{"name":"urllib3","version":"2.8.0"}},
+                {"id":"C","dependency":{"name":"urllib3","version":"1.25.0"}}
+            ]}"#,
+        )
+        .expect("parse audit");
+        let (security, _) = normalize_audit(&audit, &scopes);
+        let scope_of = |id: &str| {
+            security
+                .findings
+                .iter()
+                .find(|finding| finding.id == id)
+                .unwrap_or_else(|| panic!("no finding {id}"))
+                .scope
+        };
+        assert_eq!(scope_of("A"), PythonDependencyScope::Direct);
+        assert_eq!(scope_of("B"), PythonDependencyScope::Transitive);
+        // A version the tree does not hold has no scope to borrow.
+        assert_eq!(scope_of("C"), PythonDependencyScope::Unknown);
     }
 
     /// Every directory under `living/` is a project, except the path-dependency
@@ -1164,7 +1233,11 @@ mod tests {
 
         // pysocks is up to date so it is not in `packages`, but the scope index
         // still has to place it correctly for the audit join.
-        assert_eq!(scopes.get("pysocks"), PythonDependencyScope::Transitive);
+        let pysocks = locked(&tree_fixture(), "pysocks");
+        assert_eq!(
+            scopes.get("pysocks", &pysocks),
+            PythonDependencyScope::Transitive
+        );
     }
     /// With no roots there is nothing to walk from, so sections are unknown, and
     /// `[]` would falsely claim a package belongs to none.
@@ -1493,6 +1566,8 @@ mod tests {
             "frozen/tree-outdated.json".to_string(),
             "frozen/tree-offline.json".to_string(),
             "frozen/tree-unknown-package.json".to_string(),
+            "frozen/tree-groups-default.json".to_string(),
+            "frozen/tree-groups-all.json".to_string(),
         ];
         trees.extend(
             living_projects()
@@ -1591,7 +1666,7 @@ mod tests {
 
     #[test]
     fn living_groups_project_reports_its_stale_pins() {
-        let (report, _) =
+        let (report, scopes) =
             normalize_tree_with_scopes(&parsed_tree("living/groups/tree-outdated.json"));
         for (name, pinned) in [
             ("jinja2", "2.11.2"),
@@ -1600,6 +1675,40 @@ mod tests {
         ] {
             assert_eq!(package(&report, name).current, pinned);
         }
+        let tree = parsed_tree("living/groups/tree-outdated.json");
+        assert_eq!(
+            scopes.get("pyyaml", &locked(&tree, "pyyaml")),
+            PythonDependencyScope::Direct
+        );
+    }
+
+    #[test]
+    fn a_non_default_group_root_labels_its_packages() {
+        let (report, _) = normalize_tree_with_scopes(&parsed_tree("frozen/tree-groups-all.json"));
+        assert_eq!(report.checked, 12);
+        let pyyaml = package(&report, "pyyaml");
+        assert_eq!(pyyaml.groups.as_deref(), Some(&["docs".to_string()][..]));
+        assert_eq!(pyyaml.scope, PythonDependencyScope::Direct);
+
+        // Pinned by the `docs` group and reached again through `jinja2`.
+        let markupsafe = package(&report, "markupsafe");
+        assert_eq!(
+            markupsafe.groups.as_deref(),
+            Some(&["docs".to_string(), "main".to_string()][..])
+        );
+        assert_eq!(markupsafe.scope, PythonDependencyScope::Direct);
+    }
+
+    #[test]
+    fn default_groups_alone_leave_the_docs_package_unscoped() {
+        let (report, scopes) =
+            normalize_tree_with_scopes(&parsed_tree("frozen/tree-groups-default.json"));
+        assert_eq!(report.checked, 11);
+        assert_eq!(scopes.get("pyyaml", "5.3"), PythonDependencyScope::Unknown);
+        assert_eq!(
+            scopes.get("markupsafe", "1.1.1"),
+            PythonDependencyScope::Transitive
+        );
     }
 
     #[test]
@@ -1632,8 +1741,15 @@ mod tests {
         let (report, scopes) = normalize_tree_with_scopes(&parsed_tree(relative));
         // The project's own node and the path dependency are the two left out.
         assert_eq!(report.checked, nodes.len() - 2);
-        assert_eq!(scopes.get("localpkg"), PythonDependencyScope::Unknown);
-        assert_eq!(scopes.get("six"), PythonDependencyScope::Direct);
+        let tree = parsed_tree(relative);
+        assert_eq!(
+            scopes.get("localpkg", &locked(&tree, "localpkg")),
+            PythonDependencyScope::Unknown
+        );
+        assert_eq!(
+            scopes.get("six", &locked(&tree, "six")),
+            PythonDependencyScope::Direct
+        );
     }
 
     #[test]
@@ -1730,6 +1846,20 @@ mod tests {
             unavailable(outdated_probe(&probe_stderr("tree-legacy.stderr"), false));
         assert_eq!(reason, PythonUnavailableReason::NotInstalled);
         assert!(detail.contains("--format"), "{detail}");
+        assert!(detail.contains("uv self update"), "{detail}");
+    }
+
+    /// clap rejects an unknown flag before it reads the format value, so a uv
+    /// without `--all-groups` never prints the possible-values list. The wording
+    /// is uv 0.12.8's for an unknown `tree` flag, with this flag's name put in.
+    #[test]
+    fn a_uv_without_all_groups_names_the_flag() {
+        let stderr = "error: unexpected argument '--all-groups' found\n\n\
+                      Usage: uv tree --outdated --frozen\n\n\
+                      For more information, try '--help'.\n";
+        let (reason, detail) = unavailable(outdated_probe(stderr, false));
+        assert_eq!(reason, PythonUnavailableReason::NotInstalled);
+        assert!(detail.contains("`--all-groups`"), "{detail}");
         assert!(detail.contains("uv self update"), "{detail}");
     }
 

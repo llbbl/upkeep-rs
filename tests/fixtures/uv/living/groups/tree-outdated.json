@@ -12,6 +12,9 @@
       "id": "demo-app:dev==0.1.0@virtual+/workspace/groups/"
     },
     {
+      "id": "demo-app:docs==0.1.0@virtual+/workspace/groups/"
+    },
+    {
       "id": "demo-app==0.1.0@virtual+/workspace/groups/"
     },
     {
@@ -77,6 +80,24 @@
         }
       ]
     },
+    "demo-app:docs==0.1.0@virtual+/workspace/groups/": {
+      "name": "demo-app",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/groups/"
+      },
+      "kind": {
+        "group": "docs"
+      },
+      "dependencies": [
+        {
+          "id": "markupsafe==1.1.1@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "pyyaml==5.3@registry+https://pypi.org/simple"
+        }
+      ]
+    },
     "demo-app==0.1.0@virtual+/workspace/groups/": {
       "name": "demo-app",
       "version": "0.1.0",
@@ -102,6 +123,10 @@
         {
           "name": "dev",
           "id": "demo-app:dev==0.1.0@virtual+/workspace/groups/"
+        },
+        {
+          "name": "docs",
+          "id": "demo-app:docs==0.1.0@virtual+/workspace/groups/"
         }
       ]
     },
@@ -200,6 +225,18 @@
       },
       "kind": "package",
       "dependencies": []
+    },
+    "pyyaml==5.3@registry+https://pypi.org/simple": {
+      "name": "pyyaml",
+      "version": "5.3",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "6.0.4"
     },
     "requests==2.19.1@registry+https://pypi.org/simple": {
       "name": "requests",
