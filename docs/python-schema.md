@@ -492,6 +492,20 @@ it is not `total - skipped`; the Rust side documents at length
 ([commands.md](./commands.md#how-to-read-total-and-checked)) why mixing those
 units invents comparisons that never happened. The same rule holds here.
 
+A dependency that does not come from a package index — a path, a git
+repository, a direct URL — has no index release to compare against, so it is
+left out of both `checked` and `packages` under either manager. That includes a
+git branch that has moved on and a path package whose version changed: Poetry
+reports those, `uv` does not, and neither is reported here. `uv` names the
+source on every node. Poetry has no such field; it appends the source to the
+version instead (`1.1.0 ../localpkg` for a path, `1.0.0 ad1df65` for a git
+commit), and an entry whose version carries that suffix is what gets left out.
+
+Separately, two identical version strings are never an update, whether or not
+they parse. Two *different* strings that do not parse stay visible as
+`unclassified`, so a version this `cargo-upkeep` cannot parse is still counted
+rather than silently dropped.
+
 `counts` breaks `outdated` down by classification, so a pipeline can gate
 without parsing every entry. `counts.unclassified` is deliberately visible: a
 run where the classifier gave up should be obvious from the summary alone.

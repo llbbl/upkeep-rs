@@ -1389,6 +1389,26 @@ fn cli_python_poetry_listing_without_latest_versions_fails_outdated() {
     assert_eq!(status, Some(1), "nothing was measured");
 }
 
+#[cfg(unix)]
+#[test]
+fn cli_python_poetry_leaves_path_and_git_dependencies_out_of_outdated() {
+    let project = create_temp_poetry_project("poetry-sources");
+    let stub = write_stub(
+        project.path(),
+        "poetry-fixture-stub",
+        &format!(
+            "{POETRY_STUB_HEAD}cat '{}'\nexit 0\n",
+            fixture_path("poetry/frozen/show-latest-sources.json"),
+        ),
+    );
+
+    let (status, json) = run_python(POETRY_BIN_ENV, &stub, project.path(), &[]);
+    assert_eq!(json["outdated"]["checked"], Value::from(1), "{json}");
+    assert_eq!(json["outdated"]["outdated"], Value::from(0), "{json}");
+    assert_eq!(json["outdated"]["packages"], Value::Array(Vec::new()));
+    assert_eq!(status, Some(0));
+}
+
 /// A `uv.lock` beside a `poetry.lock` is ambiguous, and the tie goes to `uv`.
 ///
 /// `uv` shipped first, so rerouting an ambiguous project to Poetry would silently

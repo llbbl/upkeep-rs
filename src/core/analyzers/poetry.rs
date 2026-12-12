@@ -513,6 +513,14 @@ fn ensure_latest_reported(packages: &[PoetryPackage]) -> Result<()> {
     Ok(())
 }
 
+/// Whether Poetry appended a source to the version, as it does for path, file, URL
+/// and git dependencies (`1.1.0 ../localpkg`, `1.0.0 ad1df65`). Such a package has
+/// no index release to be behind, so it is left out like the uv adapter's
+/// non-registry sources.
+fn has_source_suffix(version: &str) -> bool {
+    version.contains(char::is_whitespace)
+}
+
 /// Normalizes the two listings into the schema.
 ///
 /// `top_level` is `None` when that invocation did not answer, which makes every
@@ -550,6 +558,9 @@ pub fn normalize_show(
             // current" — same field name, different claim.
             continue;
         };
+        if has_source_suffix(current) {
+            continue;
+        }
         settled.insert(normalize_package_name(&package.name), (current, latest));
     }
 
@@ -896,6 +907,77 @@ mod tests {
         assert_eq!(report.packages[0].name, "real");
     }
 
+    /// `outdated` is asserted before `checked` so that dropping only the suffix
+    /// rule fails on the denominator while the identical-string rule still holds.
+    #[test]
+    fn path_and_git_dependencies_leave_the_denominator() {
+        let listing = fixture("frozen/show-latest-sources.json");
+        assert!(
+            listing
+                .iter()
+                .any(|entry| entry.version.as_deref() == Some("1.1.0 ../localpkg")),
+            "fixture premise: a path dependency"
+        );
+        assert!(
+            listing
+                .iter()
+                .any(|entry| entry.version.as_deref() == Some("1.0.0 ad1df65")),
+            "fixture premise: a git dependency"
+        );
+        ensure_latest_reported(&listing).expect("the capture reports latest versions");
+
+        let report = normalize_show(&listing, Some(&listing));
+        assert_eq!(report.outdated, 0, "{:?}", report.packages);
+        assert_eq!(report.counts.unclassified, 0);
+        assert_eq!(report.checked, 1, "only six comes from the index");
+    }
+
+    #[test]
+    fn an_identical_unparseable_version_is_checked_and_current() {
+        let packages: Vec<PoetryPackage> = serde_json::from_str(
+            r#"[{"name":"legacy","installed_status":"installed","version":"2004d","latest_version":"2004d"}]"#,
+        )
+        .expect("parse");
+        let report = normalize_show(&packages, None);
+
+        assert_eq!(
+            report.checked, 1,
+            "an index package stays in the denominator"
+        );
+        assert_eq!(report.outdated, 0);
+    }
+
+    #[test]
+    fn unparseable_versions_that_differ_stay_visible() {
+        let packages: Vec<PoetryPackage> = serde_json::from_str(
+            r#"[{"name":"legacy","installed_status":"installed","version":"2004d","latest_version":"2005a"}]"#,
+        )
+        .expect("parse");
+        let report = normalize_show(&packages, None);
+
+        assert_eq!(report.checked, 1);
+        assert_eq!(report.outdated, 1);
+        assert_eq!(
+            report.packages[0].update_type,
+            PythonUpdateType::Unclassified
+        );
+    }
+
+    /// Poetry 2.4.2 printed this pair for a git dependency named like an index
+    /// package: the suffix is on `version` only, so that is the field tested.
+    #[test]
+    fn a_git_dependency_with_an_index_latest_version_is_left_out() {
+        let packages: Vec<PoetryPackage> = serde_json::from_str(
+            r#"[{"name":"six","installed_status":"installed","version":"1.0.0 c5549db","latest_version":"1.17.0"}]"#,
+        )
+        .expect("parse");
+        let report = normalize_show(&packages, None);
+
+        assert_eq!(report.checked, 0);
+        assert_eq!(report.outdated, 0);
+        assert!(report.packages.is_empty());
+    }
+
     /// A `latest_version` *below* `current` is a downgrade, not an available
     /// major update. `docs/python-schema.md` names Poetry as the source that does
     /// this, when the newest stable release is behind an installed pre-release.
@@ -1029,6 +1111,31 @@ mod tests {
             ("click", "7.0"),
         ] {
             assert_eq!(package(&report, name).current, pinned);
+        }
+    }
+
+    #[test]
+    fn living_sources_project_excludes_suffixed_entries() {
+        let all = fixture("living/sources/show-latest.json");
+        let suffixed = |entry: &&PoetryPackage| {
+            entry
+                .version
+                .as_deref()
+                .is_some_and(|version| version.contains(' '))
+        };
+        assert!(
+            all.iter().any(|entry| suffixed(&entry)),
+            "premise: the capture lists a path dependency"
+        );
+        let index_entries = all
+            .iter()
+            .filter(|entry| entry.latest_version.is_some() && !suffixed(entry))
+            .count();
+
+        let report = living_report("sources");
+        assert_eq!(report.checked, index_entries);
+        for package in &report.packages {
+            assert!(!package.current.contains(' '), "{}", package.name);
         }
     }
 
