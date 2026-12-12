@@ -1170,6 +1170,225 @@ fn cli_python_poetry_runs_when_poetry_is_available() {
     );
 }
 
+// ===== output drift =====
+
+/// Answers `--version` and the capability probes with uv 0.12.8's wordings.
+#[cfg(unix)]
+const UV_STUB_HEAD: &str = r#"#!/bin/sh
+if [ "$1" = "--version" ]; then echo "uv 0.12.8 (stub)"; exit 0; fi
+for arg in "$@"; do
+  if [ "$arg" = "cargo-upkeep-capability-probe" ]; then
+    case "$1" in
+      audit) echo "error: invalid value 'cargo-upkeep-capability-probe' for '--output-format <OUTPUT_FORMAT>'" >&2
+             echo "  [possible values: text, json, sarif]" >&2 ;;
+      tree)  echo "error: invalid value 'cargo-upkeep-capability-probe' for '--format <FORMAT>'" >&2
+             echo "  [possible values: text, json]" >&2 ;;
+    esac
+    exit 2
+  fi
+done
+"#;
+
+/// Answers `--version` and the capability probe with Poetry 2.4.2's wordings.
+#[cfg(unix)]
+const POETRY_STUB_HEAD: &str = r#"#!/bin/sh
+if [ "$1" = "--version" ]; then echo "Poetry (version 2.4.2)"; exit 0; fi
+for arg in "$@"; do
+  if [ "$arg" = "cargo-upkeep-capability-probe" ]; then
+    echo "Error: Invalid output format. Supported formats are: json, text." >&2
+    exit 1
+  fi
+done
+"#;
+
+/// A committed fixture's path, for a stub to `cat` at run time.
+#[cfg(unix)]
+fn fixture_path(relative: &str) -> String {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join(relative)
+        .to_str()
+        .expect("fixture path is UTF-8")
+        .to_string()
+}
+
+#[cfg(unix)]
+fn write_stub(directory: &Path, name: &str, body: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path = directory.join(name);
+    fs::write(&path, body).expect("write stub");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("chmod stub");
+    path
+}
+
+/// A current-looking `uv` whose `tree` and `audit` print the named fixtures.
+#[cfg(unix)]
+fn write_uv_fixture_stub(directory: &Path, tree: &str, audit: &str) -> PathBuf {
+    write_stub(
+        directory,
+        "uv-fixture-stub",
+        &format!(
+            "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then cat '{}'; exit 0; fi\n\
+             if [ \"$1\" = \"audit\" ]; then cat '{}'; exit 0; fi\n\
+             exit 2\n",
+            fixture_path(tree),
+            fixture_path(audit),
+        ),
+    )
+}
+
+#[cfg(unix)]
+fn run_python(stub_env: &str, stub: &Path, project: &Path, extra: &[&str]) -> (Option<i32>, Value) {
+    let output = upkeep_cmd()
+        .env(stub_env, stub)
+        .current_dir(project)
+        .args(["python", "--json"])
+        .args(extra)
+        .output()
+        .expect("run python");
+    let json = serde_json::from_slice(&output.stdout).unwrap_or_else(|err| {
+        panic!(
+            "report on stdout ({err}); stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+    });
+    (output.status.code(), json)
+}
+
+/// The `unavailable[]` entry for `capability`, which must be a `failed` one.
+#[cfg(unix)]
+fn failed_gap<'a>(json: &'a Value, capability: &str) -> &'a str {
+    let gap = json["unavailable"]
+        .as_array()
+        .expect("unavailable array")
+        .iter()
+        .find(|entry| entry["name"] == capability)
+        .unwrap_or_else(|| panic!("{capability} must be unavailable: {json}"));
+    assert_eq!(gap["reason"], Value::from("failed"), "{gap}");
+    assert_eq!(json[capability], Value::Null, "{json}");
+    assert_eq!(json["complete"], Value::Bool(false));
+    gap["detail"].as_str().expect("detail")
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_tree_with_a_renamed_resolution_key_fails_outdated() {
+    let project = create_temp_uv_project("uv-tree-drift");
+    let stub = write_uv_fixture_stub(
+        project.path(),
+        "uv/frozen/tree-renamed-resolution.json",
+        "uv/frozen/audit.json",
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "outdated");
+    assert!(
+        detail.contains("resolution"),
+        "detail must name the key: {detail}"
+    );
+    assert_eq!(json["security"]["summary"]["total"], Value::from(6));
+    assert_eq!(status, Some(0), "security was still measured");
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=outdated"],
+    );
+    assert_eq!(status, Some(1));
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_tree_with_a_renamed_node_key_fails_outdated() {
+    let project = create_temp_uv_project("uv-node-drift");
+    let stub = write_uv_fixture_stub(
+        project.path(),
+        "uv/frozen/tree-renamed-node-kind.json",
+        "uv/frozen/audit.json",
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "outdated");
+    assert!(
+        detail.contains("`kind`"),
+        "detail must name the key: {detail}"
+    );
+    assert_eq!(json["security"]["summary"]["total"], Value::from(6));
+    assert_eq!(status, Some(0), "security was still measured");
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_audit_with_renamed_vulnerabilities_fails_security() {
+    let project = create_temp_uv_project("uv-audit-drift");
+    let stub = write_uv_fixture_stub(
+        project.path(),
+        "uv/frozen/tree-outdated.json",
+        "uv/frozen/audit-renamed-vulnerabilities.json",
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "security");
+    assert!(
+        detail.contains("missing field `vulnerabilities`"),
+        "detail must name the key: {detail}"
+    );
+    assert_eq!(json["outdated"]["checked"], Value::from(12));
+    assert_eq!(json["outdated"]["outdated"], Value::from(9));
+    assert_eq!(status, Some(0), "outdated was still measured");
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=security"],
+    );
+    assert_eq!(status, Some(1));
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_audit_summary_without_findings_fails_security() {
+    let project = create_temp_uv_project("uv-audit-summary");
+    let stub = write_uv_fixture_stub(
+        project.path(),
+        "uv/frozen/tree-outdated.json",
+        "uv/frozen/audit-summary-without-findings.json",
+    );
+
+    let (_, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "security");
+    assert!(
+        detail.contains("counts 6"),
+        "detail must name the count: {detail}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_poetry_listing_without_latest_versions_fails_outdated() {
+    let project = create_temp_poetry_project("poetry-drift");
+    let stub = write_stub(
+        project.path(),
+        "poetry-fixture-stub",
+        &format!(
+            "{POETRY_STUB_HEAD}cat '{}'\nexit 0\n",
+            fixture_path("poetry/frozen/show-renamed-latest.json"),
+        ),
+    );
+
+    let (status, json) = run_python(POETRY_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "outdated");
+    assert!(
+        detail.contains("latest_version"),
+        "detail must name the key: {detail}"
+    );
+    assert_eq!(status, Some(1), "nothing was measured");
+}
+
 /// A `uv.lock` beside a `poetry.lock` is ambiguous, and the tie goes to `uv`.
 ///
 /// `uv` shipped first, so rerouting an ambiguous project to Poetry would silently

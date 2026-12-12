@@ -11,7 +11,7 @@ one.
 | --- | --- | --- |
 | `frozen/show-latest.json` | frozen | The full listing's shape; see below. Lock not retained, never regenerate; `living/groups` is its successor. |
 | `frozen/show-latest-top-level.json` | frozen | The direct-dependency listing the scope diff reads; see below. Lock not retained, never regenerate. |
-| `frozen/show-renamed-latest.json` | frozen | Hand-written drift: two entries whose `latest_version` is renamed to `latest`. No test yet. |
+| `frozen/show-renamed-latest.json` | frozen | Hand-written drift: two entries whose `latest_version` is renamed to `latest`. `outdated` must be reported as `failed`. |
 | `frozen/stderr/show-no-lockfile.txt` | frozen | Stderr of `poetry show --latest --format json` with `POETRY_VIRTUALENVS_CREATE=false` in a project with no `poetry.lock` (exit 1). No test yet. |
 | `frozen/probe/show-format-current.stderr` | frozen | Poetry 2.4.2 rejecting the probe value for `--format`, listing `json`. |
 | `frozen/probe/show-unknown-option.stderr` | frozen | Poetry 2.4.2 for a flag it does not have, which is how a Poetry predating `poetry show --format` answers. |

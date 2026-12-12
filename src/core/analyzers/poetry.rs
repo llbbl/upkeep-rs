@@ -210,6 +210,7 @@ impl Poetry {
     /// warnings the payload should carry.
     pub async fn outdated(&self) -> Result<(PythonOutdatedReport, Vec<String>)> {
         let all = self.show(&SHOW_ARGS).await?;
+        ensure_latest_reported(&all)?;
 
         // Scope is a nice-to-have on top of a report that already stands without
         // it, so a failure here degrades rather than fails. `--top-level` is
@@ -248,13 +249,12 @@ impl Poetry {
         }
 
         serde_json::from_str(&stdout).map_err(|err| {
-            UpkeepError::context(
+            UpkeepError::message(
                 ErrorCode::InvalidData,
                 format!(
-                    "poetry {} did not produce the expected JSON",
+                    "poetry {} did not produce the expected JSON: {err}",
                     argv.join(" ")
                 ),
-                err,
             )
         })
     }
@@ -488,6 +488,29 @@ pub struct PoetryPackage {
     version: Option<String>,
     #[serde(default)]
     latest_version: Option<String>,
+}
+
+/// Rejects a non-empty listing in which no entry carries both versions.
+///
+/// Poetry writes `version` and, under `--latest`, `latest_version` on every
+/// entry, so a listing with neither pair is one this cargo-upkeep cannot read;
+/// dropping each entry instead would report a measured zero.
+fn ensure_latest_reported(packages: &[PoetryPackage]) -> Result<()> {
+    if !packages.is_empty()
+        && packages
+            .iter()
+            .all(|package| package.version.is_none() || package.latest_version.is_none())
+    {
+        return Err(UpkeepError::message(
+            ErrorCode::InvalidData,
+            format!(
+                "poetry show --latest listed {} package(s) and none carried both `version` and \
+                 `latest_version`, so this cargo-upkeep cannot read which are outdated",
+                packages.len()
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// Normalizes the two listings into the schema.
@@ -912,6 +935,33 @@ mod tests {
             "only one package's freshness was settled"
         );
         assert_eq!(report.outdated, 1);
+        ensure_latest_reported(&packages).expect("one entry still answered");
+    }
+
+    #[test]
+    fn a_listing_where_no_entry_reports_a_latest_version_is_an_error() {
+        let err = ensure_latest_reported(&fixture("frozen/show-renamed-latest.json"))
+            .expect_err("a renamed `latest_version` must not read as nothing outdated");
+        assert!(err.to_string().contains("latest_version"), "{err}");
+    }
+
+    #[test]
+    fn a_listing_where_no_entry_reports_a_version_is_an_error() {
+        let listing: Vec<PoetryPackage> = serde_json::from_str(
+            r#"[{"name":"click","installed_version":"7.0","latest_version":"8.1.7"}]"#,
+        )
+        .expect("the shape still parses");
+        ensure_latest_reported(&listing)
+            .expect_err("a renamed `version` must not read as nothing checked");
+        // Without the check this listing is a clean, complete zero.
+        let report = normalize_show(&listing, None);
+        assert_eq!((report.checked, report.outdated), (0, 0));
+    }
+
+    #[test]
+    fn an_empty_listing_is_not_an_error() {
+        ensure_latest_reported(&[]).expect("an empty listing is a measured zero");
+        ensure_latest_reported(&all()).expect("the frozen capture reports latest versions");
     }
 
     /// Names are PEP 503 normalized on both sides, so the scope diff lines up
