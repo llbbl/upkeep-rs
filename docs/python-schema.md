@@ -554,7 +554,7 @@ than a defaulted `patch` that reads as safe.
 | Field | Meaning |
 | --- | --- |
 | `id` | The advisory identifier as issued, such as a `GHSA-` or `PYSEC-` id. |
-| `aliases` | Other identifiers for the same advisory. Empty when none are published. |
+| `aliases` | Other identifiers for the same advisory. `[]` when the source reports none; `null` when the source does not report aliases. |
 | `package` | PEP 503 normalized package name. |
 | `installed_version` | The version the finding was matched against. |
 | `severity` | `critical`, `high`, `moderate`, `low`, or `unknown`. |
