@@ -19,10 +19,11 @@ For `cargo-binstall`, the install script, and source builds, see [docs/installat
 - One JSON shape per subcommand, with stdout reserved for machine-readable output and diagnostics kept on stderr.
 - Workspace-aware dependency reporting: `deps` groups by crate name plus resolved version, and tells you which members actually own each result.
 - A single `quality` grade that stays honest about partial runs through `complete`, `measured_weight`, and `unavailable` — and, for callers that do not parse JSON, through an exit status that fails when the analysis measured nothing.
+- Python projects too: `cargo upkeep python` reports outdated and vulnerable dependencies from `uv` or Poetry in one versioned JSON shape, and says which of the two it could not measure.
 
 ## Real examples
 
-These are selected-field excerpts from real runs on this repository, not the complete command payloads. For the full canonical JSON for each command, see [docs/commands.md](./docs/commands.md).
+These are selected-field excerpts from real runs, on this repository unless a note says otherwise, not the complete command payloads. For the full canonical JSON for each command, see [docs/commands.md](./docs/commands.md).
 
 The project-health pass is the shortest end-to-end workflow:
 
@@ -99,6 +100,62 @@ For the full security picture, `cargo upkeep audit` reports vulnerabilities
 separately from informational `notice`, `unmaintained`, and `unsound` advisories
 and yanked resolved versions. Warnings are actionable findings, but they are not
 vulnerabilities and do not change the vulnerability summary or `quality` grade.
+
+Python projects managed by `uv` or Poetry get the same treatment:
+
+```bash
+cargo upkeep python --json
+```
+
+```json
+{
+  "manager": {
+    "name": "uv",
+    "version": "0.12.8"
+  },
+  "complete": true,
+  "unavailable": [],
+  "outdated": {
+    "checked": 5,
+    "outdated": 1,
+    "packages": [
+      {
+        "name": "requests",
+        "current": "2.31.0",
+        "latest": "2.34.2",
+        "update_type": "minor",
+        "scope": "direct"
+      }
+    ]
+  },
+  "security": {
+    "summary": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "unknown": 6,
+      "total": 6
+    },
+    "findings": [
+      {
+        "id": "GHSA-9hjg-9r4m-mvj7",
+        "package": "requests",
+        "installed_version": "2.31.0",
+        "severity": "unknown",
+        "scope": "direct",
+        "fixed_versions": [
+          "2.32.4"
+        ]
+      }
+    ]
+  }
+}
+```
+
+Selected fields from a real run on December 11, 2026, with uv 0.12.8, on a throwaway project whose only dependency is `requests==2.31.0`; `findings` is cut to the first of six. The full contract, including manager detection and the exit codes, is in [docs/python-schema.md](./docs/python-schema.md).
+
+`uv` publishes no severity, so every finding is `unknown`. Poetry has no scanner, so under Poetry `security` is `null`, with an `unavailable` entry saying why, and never an empty result. In CI, `cargo upkeep python --require-complete=outdated,security` fails when either was not measured.
 
 ## Docs
 
