@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.8] - 2026-12-12
+
+### Bug Fixes
+
+- **python:** Report uv and Poetry output drift as failed instead of a clean result ([#97](https://github.com/llbbl/upkeep-rs/pull/97))
 ## [0.4.7] - 2026-12-12
 
 ### Features

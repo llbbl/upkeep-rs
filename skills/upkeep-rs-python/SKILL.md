@@ -1,6 +1,6 @@
 ---
 name: upkeep-rs-python
-version: 0.4.7
+version: 0.4.8
 description: Report and upgrade outdated or vulnerable Python dependencies in uv and Poetry projects
 allowed-tools: Bash, Read, Grep, Glob, Edit
 ---

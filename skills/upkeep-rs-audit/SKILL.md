@@ -1,6 +1,6 @@
 ---
 name: upkeep-rs-audit
-version: 0.4.7
+version: 0.4.8
 description: Scan for RustSec advisories and guide remediation
 allowed-tools: Bash, Read, Grep, Glob, Edit
 ---
