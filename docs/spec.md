@@ -51,9 +51,11 @@ By default the advisory database is cloned or fetched into the shared
 tool on the machine, and it fails in two distinct ways.
 
 Concurrent `cargo-upkeep` runs do not corrupt it: rustsec takes an outer file
-lock on `~/.cargo/advisory-db..lock` and waits on it for up to five minutes, so
+lock on `~/.cargo/advisory-db.lock` and waits on it for up to five minutes, so
 simultaneous audits serialize. The cost is a stall long enough to resemble a
-hung job, not a failure.
+hung job, not a failure. Releases up to 0.4.7 locked a different file,
+`~/.cargo/advisory-db..lock`, so an older and a newer release do not wait for
+each other.
 
 A stale `.git/index.lock` — left behind by a killed process, or held by a
 non-rustsec git client — is the hard failure. That lock is taken underneath the
