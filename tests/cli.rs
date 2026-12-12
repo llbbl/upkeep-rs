@@ -1418,6 +1418,46 @@ fn cli_python_uv_outdated_covers_non_default_groups() {
     }
 }
 
+/// Set offline with an empty cache, uv exits 0 with no latest versions, which
+/// would read as all current. The stub answers as uv does in that setup with the
+/// index unreachable: that payload without `--no-offline`, a fetch error with
+/// it, and an audit that fails offline either way.
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_set_offline_with_no_network_measures_nothing() {
+    let project = create_temp_uv_project("uv-offline");
+    let stub = write_stub(
+        project.path(),
+        "uv-offline-stub",
+        &format!(
+            "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then\n\
+             for arg in \"$@\"; do\n\
+             if [ \"$arg\" = \"--no-offline\" ]; then cat '{}' >&2; exit 2; fi\n\
+             done\n\
+             cat '{}'; exit 0\n\
+             fi\n\
+             if [ \"$1\" = \"audit\" ]; then cat '{}' >&2; exit 2; fi\n\
+             exit 2\n",
+            fixture_path("uv/frozen/stderr/tree-network-unreachable.txt"),
+            fixture_path("uv/frozen/tree-offline.json"),
+            fixture_path("uv/frozen/stderr/audit-offline.txt"),
+        ),
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "outdated");
+    assert!(
+        detail.contains("Failed to fetch"),
+        "detail must carry uv's error: {detail}"
+    );
+    let detail = failed_gap(&json, "security");
+    assert!(
+        detail.contains("Network connectivity is disabled"),
+        "detail must carry uv's error: {detail}"
+    );
+    assert_eq!(status, Some(1), "nothing was measured");
+}
+
 #[cfg(unix)]
 #[test]
 fn cli_python_poetry_listing_without_latest_versions_fails_outdated() {

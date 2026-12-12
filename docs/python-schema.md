@@ -502,6 +502,18 @@ keeps `scope: unknown`. Under Poetry, `checked` covers only the groups Poetry
 installs by default: a package that exists only in an optional group is not in
 `checked` or `packages`.
 
+Under `uv`, the lookup overrides an offline setting (`UV_OFFLINE`, or
+`offline = true` in uv's configuration). Offline, `uv tree` still succeeds but
+omits the latest version of every package missing from uv's cache, which would
+read as those packages being current. A run that cannot reach the index is
+therefore an `outdated` that is `failed`, not a measured zero, even when uv's
+cache could have answered. What the override cannot catch is a package the
+index has no answer for: `uv` omits its latest version and says nothing else,
+exactly as it does for a package that is current, so that package is counted in
+`checked` as current. Nor can it override `no-index = true`: uv then looks
+nothing up outside `find-links`, and every package with no answer there is
+counted as current.
+
 `uv` can lock more than one version of a package, for groups or extras declared
 in `[tool.uv] conflicts`. Each version is counted once in `checked` and, when
 outdated, is its own entry in `packages` with its own `scope` and `groups`; tell
