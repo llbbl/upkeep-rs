@@ -225,6 +225,23 @@ impl PartialOrd for Version {
     }
 }
 
+/// Whether two version strings denote the same PEP 440 version.
+///
+/// Not string equality: `1.0`, `1.0.0`, and `01.0` are all the same version, and
+/// a caller that compares the raw strings would report an update nobody can act
+/// on. Identical strings are the same whether or not they parse; differing
+/// unparseable strings never are, so an unrecognized change stays visible rather
+/// than being silently filtered away.
+pub fn is_same_version(left: &str, right: &str) -> bool {
+    if left == right {
+        return true;
+    }
+    match (Version::parse(left), Version::parse(right)) {
+        (Some(left), Some(right)) => left == right,
+        _ => false,
+    }
+}
+
 /// Classifies how `latest` differs from `current`.
 ///
 /// Both strings are normalized before anything is compared, which is the whole
@@ -235,19 +252,6 @@ impl PartialOrd for Version {
 /// *older* than `current`, which Poetry reports when the newest stable release is
 /// behind an installed pre-release: calling that a `major` update would advertise
 /// a downgrade as an available upgrade.
-/// Whether two version strings denote the same PEP 440 version.
-///
-/// Not string equality: `1.0`, `1.0.0`, and `01.0` are all the same version, and
-/// a caller that compares the raw strings would report an update nobody can act
-/// on. Unparseable input is never "the same", so an unrecognized version stays
-/// visible rather than being silently filtered away.
-pub fn is_same_version(left: &str, right: &str) -> bool {
-    match (Version::parse(left), Version::parse(right)) {
-        (Some(left), Some(right)) => left == right,
-        _ => false,
-    }
-}
-
 pub fn classify(current: &str, latest: &str) -> PythonUpdateType {
     let (Some(current), Some(latest)) = (Version::parse(current), Version::parse(latest)) else {
         return PythonUpdateType::Unclassified;
@@ -679,5 +683,17 @@ mod tests {
     fn calendar_versions_are_classified_on_position_alone() {
         assert_eq!(classify("2025.12", "2026.1"), PythonUpdateType::Major);
         assert_eq!(classify("2026.4", "2026.9"), PythonUpdateType::Minor);
+    }
+
+    #[test]
+    fn identical_strings_are_the_same_version_even_when_unparseable() {
+        assert!(Version::parse("1.1.0 ../localpkg").is_none(), "premise");
+        assert!(Version::parse("2004d").is_none(), "premise");
+        assert!(is_same_version("1.1.0 ../localpkg", "1.1.0 ../localpkg"));
+        assert!(is_same_version("2004d", "2004d"));
+        assert!(!is_same_version("2004d", "2005a"));
+        assert!(!is_same_version("1.0.0 bcc06d0", "1.0.0 0a1b2c3"));
+        assert!(is_same_version("1.0", "1.0.0"));
+        assert!(!is_same_version("1.0", "not-a-version"));
     }
 }

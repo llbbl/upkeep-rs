@@ -12,6 +12,7 @@ one.
 | `frozen/show-latest.json` | frozen | The full listing's shape; see below. Lock not retained, never regenerate; `living/groups` is its successor. |
 | `frozen/show-latest-top-level.json` | frozen | The direct-dependency listing the scope diff reads; see below. Lock not retained, never regenerate. |
 | `frozen/show-renamed-latest.json` | frozen | Hand-written drift: two entries whose `latest_version` is renamed to `latest`. `outdated` must be reported as `failed`. |
+| `frozen/show-latest-sources.json` | frozen | `poetry show --latest --format json` (with `POETRY_VIRTUALENVS_CREATE=false`) from a throwaway project shaped like `living/sources`, plus a git dependency on a one-commit local repository made for the capture; pretty-printed with `jq '.'`, otherwise verbatim, and no absolute path appeared in it. Lock not retained, never regenerate. Poetry suffixes the path entry's version with `../localpkg` and the git entry's with the commit (`1.0.0 ad1df65`); the adapter leaves both out, so only `six` is checked. |
 | `frozen/stderr/show-no-lockfile.txt` | frozen | Stderr of `poetry show --latest --format json` with `POETRY_VIRTUALENVS_CREATE=false` in a project with no `poetry.lock` (exit 1). No test yet. |
 | `frozen/probe/show-format-current.stderr` | frozen | Poetry 2.4.2 rejecting the probe value for `--format`, listing `json`. |
 | `frozen/probe/show-unknown-option.stderr` | frozen | Poetry 2.4.2 for a flag it does not have, which is how a Poetry predating `poetry show --format` answers. |
@@ -22,7 +23,7 @@ one.
 | `living/groups/show-latest-top-level.json` | living | Direct-dependency listing for `groups`. |
 | `living/sources/pyproject.toml.fixture` | living | `six` from the index and `localpkg` as a `develop` path dependency. |
 | `living/sources/poetry.lock.fixture` | living | Lock for `sources`. |
-| `living/sources/show-latest.json` | living | Full listing for `sources`; Poetry reports `localpkg`'s version as `1.1.0 ../localpkg`, and the adapter does not yet leave that entry out. |
+| `living/sources/show-latest.json` | living | Full listing for `sources`; Poetry reports `localpkg`'s version as `1.1.0 ../localpkg`, and the adapter leaves that entry out of `checked` and `packages`. |
 | `living/sources/show-latest-top-level.json` | living | Direct-dependency listing for `sources`. |
 | `living/localpkg/pyproject.toml.fixture` | living | The path dependency of `sources`; not a project of its own. |
 | `living/current/pyproject.toml.fixture` | living | Unpinned `six` and `idna`, re-locked on every refresh. |
