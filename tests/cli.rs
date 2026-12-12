@@ -1272,6 +1272,10 @@ fn failed_gap<'a>(json: &'a Value, capability: &str) -> &'a str {
     gap["detail"].as_str().expect("detail")
 }
 
+/// Whether a gap's detail is the one a test case expects.
+#[cfg(unix)]
+type DetailCheck = fn(&str) -> bool;
+
 #[cfg(unix)]
 #[test]
 fn cli_python_uv_tree_with_a_renamed_resolution_key_fails_outdated() {
@@ -1458,6 +1462,186 @@ fn cli_python_uv_set_offline_with_no_network_measures_nothing() {
     assert_eq!(status, Some(1), "nothing was measured");
 }
 
+/// Without the graph the audit still runs, but no finding can be placed, so
+/// every scope is `unknown`.
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_tree_failure_is_a_failed_capability() {
+    let no_lockfile = format!(
+        "cat '{}' >&2; exit 2",
+        fixture_path("uv/frozen/stderr/tree-no-lockfile.txt")
+    );
+    let cases: [(&str, DetailCheck); 3] = [
+        (&no_lockfile, |detail| {
+            detail.starts_with("uv tree --outdated failed: ")
+                && detail.contains("Unable to find lockfile at `uv.lock`")
+        }),
+        ("exit 2", |detail| {
+            detail == "uv tree --outdated failed with no output"
+        }),
+        ("exit 0", |detail| {
+            detail.starts_with("uv tree --format json did not produce the expected JSON: EOF")
+        }),
+    ];
+
+    for (tree, detail_matches) in cases {
+        let project = create_temp_uv_project("uv-tree-failure");
+        let stub = write_stub(
+            project.path(),
+            "uv-tree-failure-stub",
+            &format!(
+                "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then {tree}; fi\n\
+                 if [ \"$1\" = \"audit\" ]; then cat '{}'; exit 1; fi\n\
+                 exit 2\n",
+                fixture_path("uv/frozen/audit.json"),
+            ),
+        );
+
+        let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+        let detail = failed_gap(&json, "outdated");
+        assert!(detail_matches(detail), "{tree}: {detail}");
+        assert_eq!(json["security"]["summary"]["total"], Value::from(6));
+        for finding in json["security"]["findings"]
+            .as_array()
+            .expect("findings array")
+        {
+            assert_eq!(finding["scope"], Value::from("unknown"), "{finding}");
+        }
+        assert_eq!(status, Some(0), "{tree}: security was still measured");
+
+        let (status, _) = run_python(
+            UV_BIN_ENV,
+            &stub,
+            project.path(),
+            &["--require-complete=outdated"],
+        );
+        assert_eq!(status, Some(1), "{tree}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_tree_text_output_is_a_failed_capability() {
+    let project = create_temp_uv_project("uv-tree-text");
+    let stub = write_uv_fixture_stub(
+        project.path(),
+        "uv/frozen/tree-text-output.txt",
+        "uv/frozen/audit.json",
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "outdated");
+    assert!(
+        detail.starts_with(
+            "uv tree --format json did not produce the expected JSON: \
+             expected value at line 1 column 1"
+        ),
+        "detail must report a syntax error, not a missing key: {detail}"
+    );
+    assert_eq!(json["security"]["summary"]["total"], Value::from(6));
+    assert_eq!(status, Some(0), "security was still measured");
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=outdated"],
+    );
+    assert_eq!(status, Some(1));
+}
+
+/// A failed audit has no findings to gate on, so only `--require-complete`
+/// can fail the run.
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_audit_failure_is_a_failed_capability() {
+    let project = create_temp_uv_project("uv-audit-failure");
+    let stub = write_stub(
+        project.path(),
+        "uv-audit-failure-stub",
+        &format!(
+            "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then cat '{}'; exit 0; fi\n\
+             if [ \"$1\" = \"audit\" ]; then cat '{}' >&2; exit 2; fi\n\
+             exit 2\n",
+            fixture_path("uv/frozen/tree-outdated.json"),
+            fixture_path("uv/frozen/stderr/audit-offline.txt"),
+        ),
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "security");
+    assert!(detail.starts_with("uv audit failed: "), "{detail}");
+    assert!(
+        detail.contains("Network connectivity is disabled"),
+        "detail must carry uv's error: {detail}"
+    );
+    assert_eq!(json["outdated"]["checked"], Value::from(12));
+    assert_eq!(json["outdated"]["outdated"], Value::from(9));
+    assert_eq!(status, Some(0), "outdated was still measured");
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--fail-on-vulnerability", "any"],
+    );
+    assert_eq!(status, Some(0));
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=security"],
+    );
+    assert_eq!(status, Some(1));
+}
+
+/// uv exits 1 when it finds vulnerabilities, so a text report arrives the way a
+/// JSON one does and only the parse can tell them apart.
+#[cfg(unix)]
+#[test]
+fn cli_python_uv_audit_text_output_is_a_failed_capability() {
+    let project = create_temp_uv_project("uv-audit-text");
+    let stub = write_stub(
+        project.path(),
+        "uv-audit-text-stub",
+        &format!(
+            "{UV_STUB_HEAD}if [ \"$1\" = \"tree\" ]; then cat '{}'; exit 0; fi\n\
+             if [ \"$1\" = \"audit\" ]; then cat '{}'; exit 1; fi\n\
+             exit 2\n",
+            fixture_path("uv/frozen/tree-outdated.json"),
+            fixture_path("uv/frozen/audit-text-output.txt"),
+        ),
+    );
+
+    let (status, json) = run_python(UV_BIN_ENV, &stub, project.path(), &[]);
+    let detail = failed_gap(&json, "security");
+    assert!(
+        detail.starts_with(
+            "uv audit --output-format json did not produce the expected JSON: expected value"
+        ),
+        "detail must report a syntax error, not a missing key: {detail}"
+    );
+    assert_eq!(json["outdated"]["checked"], Value::from(12));
+    assert_eq!(status, Some(0), "outdated was still measured");
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--fail-on-vulnerability", "any"],
+    );
+    assert_eq!(status, Some(0));
+
+    let (status, _) = run_python(
+        UV_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=security"],
+    );
+    assert_eq!(status, Some(1));
+}
+
 #[cfg(unix)]
 #[test]
 fn cli_python_poetry_listing_without_latest_versions_fails_outdated() {
@@ -1498,6 +1682,123 @@ fn cli_python_poetry_leaves_path_and_git_dependencies_out_of_outdated() {
     assert_eq!(json["outdated"]["outdated"], Value::from(0), "{json}");
     assert_eq!(json["outdated"]["packages"], Value::Array(Vec::new()));
     assert_eq!(status, Some(0));
+}
+
+/// The second case keeps only the first captured line, the notice that the
+/// adapter's own virtualenv suppression provokes, which says nothing about the
+/// failure. The last two exit 0 with a text listing and with nothing, either of
+/// which, read as an empty listing, would be a measured zero.
+#[cfg(unix)]
+#[test]
+fn cli_python_poetry_show_failure_is_a_failed_capability() {
+    let no_lockfile = fixture_path("poetry/frozen/stderr/show-no-lockfile.txt");
+    let cases: [(String, DetailCheck); 4] = [
+        (format!("cat '{no_lockfile}' >&2; exit 1"), |detail| {
+            detail.starts_with("poetry show --latest --format json failed: ")
+                && detail.contains("poetry.lock not found")
+                && !detail.contains("Skipping virtualenv creation")
+        }),
+        (format!("head -n 1 '{no_lockfile}' >&2; exit 1"), |detail| {
+            detail == "poetry show --latest --format json failed with no output"
+        }),
+        (
+            format!(
+                "cat '{}'; exit 0",
+                fixture_path("poetry/frozen/show-latest-text.txt")
+            ),
+            |detail| {
+                detail.starts_with(
+                    "poetry show --latest --format json did not produce the expected JSON: \
+                     expected value at line 1 column 1",
+                )
+            },
+        ),
+        ("exit 0".to_string(), |detail| {
+            detail == "poetry show --latest --format json failed with no output"
+        }),
+    ];
+
+    for (show, detail_matches) in cases {
+        let project = create_temp_poetry_project("poetry-show-failure");
+        let stub = write_stub(
+            project.path(),
+            "poetry-show-failure-stub",
+            &format!("{POETRY_STUB_HEAD}{show}\n"),
+        );
+
+        let (status, json) = run_python(POETRY_BIN_ENV, &stub, project.path(), &[]);
+        let detail = failed_gap(&json, "outdated");
+        assert!(detail_matches(detail), "{show}: {detail}");
+        let security = json["unavailable"]
+            .as_array()
+            .expect("unavailable array")
+            .iter()
+            .find(|entry| entry["name"] == "security")
+            .expect("security gap");
+        assert_eq!(security["reason"], Value::from("unsupported"));
+        assert_eq!(json["security"], Value::Null);
+        assert_eq!(status, Some(1), "{show}: nothing was measured");
+    }
+}
+
+/// No Poetry with `show --format` (2.2.0) lacks `--top-level` (1.5.0), so this
+/// rejection stands in for any failure of the second call, worded as Poetry
+/// 2.4.2 rejects an unknown option.
+#[cfg(unix)]
+#[test]
+fn cli_python_poetry_top_level_failure_degrades_scope_only() {
+    let project = create_temp_poetry_project("poetry-top-level-failure");
+    let stub = write_stub(
+        project.path(),
+        "poetry-top-level-stub",
+        &format!(
+            "{POETRY_STUB_HEAD}for arg in \"$@\"; do\n\
+             if [ \"$arg\" = \"--top-level\" ]; then\n\
+             echo 'Skipping virtualenv creation, as specified in config file.' >&2\n\
+             echo '' >&2; echo 'The option \"--top-level\" does not exist' >&2; exit 1\n\
+             fi\n\
+             done\n\
+             cat '{}'; exit 0\n",
+            fixture_path("poetry/frozen/show-latest.json"),
+        ),
+    );
+
+    let (status, json) = run_python(POETRY_BIN_ENV, &stub, project.path(), &[]);
+    assert_eq!(json["outdated"]["checked"], Value::from(16), "{json}");
+    assert_eq!(json["outdated"]["outdated"], Value::from(10), "{json}");
+    let packages = json["outdated"]["packages"]
+        .as_array()
+        .expect("packages array");
+    assert!(!packages.is_empty());
+    for package in packages {
+        assert_eq!(package["scope"], Value::from("unknown"), "{package}");
+    }
+
+    let warning = json["warnings"]
+        .as_array()
+        .expect("warnings array")
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|warning| warning.contains("`poetry show --top-level` did not answer"))
+        .unwrap_or_else(|| panic!("no warning for the failed scope listing: {json}"));
+    assert!(
+        warning.contains("The option \"--top-level\" does not exist")
+            && !warning.contains("Skipping virtualenv creation"),
+        "{warning}"
+    );
+
+    let unavailable = json["unavailable"].as_array().expect("unavailable array");
+    assert_eq!(unavailable.len(), 1, "only security is unmeasured: {json}");
+    assert_eq!(unavailable[0]["name"], Value::from("security"));
+    assert_eq!(status, Some(0));
+
+    let (status, _) = run_python(
+        POETRY_BIN_ENV,
+        &stub,
+        project.path(),
+        &["--require-complete=outdated"],
+    );
+    assert_eq!(status, Some(0), "scope is not a capability");
 }
 
 /// A `uv.lock` beside a `poetry.lock` is ambiguous, and the tie goes to `uv`.
