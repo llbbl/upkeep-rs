@@ -202,13 +202,16 @@ impl Uv {
             return Err(external_failure("uv tree --outdated", &output));
         }
 
+        // serde's error goes into the message because `unavailable[].detail` is the
+        // error's Display, which omits a `context` source; it names the missing key.
         let tree: UvTree = serde_json::from_str(&stdout).map_err(|err| {
-            UpkeepError::context(
+            UpkeepError::message(
                 ErrorCode::InvalidData,
-                "uv tree --format json did not produce the expected JSON",
-                err,
+                format!("uv tree --format json did not produce the expected JSON: {err}"),
             )
         })?;
+
+        check_tree_shape(&tree)?;
 
         Ok(normalize_tree_with_scopes(&tree))
     }
@@ -235,12 +238,12 @@ impl Uv {
         }
 
         let audit: UvAudit = serde_json::from_str(&stdout).map_err(|err| {
-            UpkeepError::context(
+            UpkeepError::message(
                 ErrorCode::InvalidData,
-                "uv audit --output-format json did not produce the expected JSON",
-                err,
+                format!("uv audit --output-format json did not produce the expected JSON: {err}"),
             )
         })?;
+        check_audit_summary(&audit)?;
 
         Ok(normalize_audit(&audit, scopes))
     }
@@ -413,15 +416,13 @@ fn first_line(stderr: &str) -> String {
 
 /// The subset of `uv tree --format json` this adapter reads.
 ///
-/// Modelled loosely on purpose. uv labels this schema `preview`, so every field
-/// is optional and `kind` and `source` are held as raw [`Value`]s rather than
-/// enums: an unrecognized `kind` has to degrade to "not a package we count",
-/// never to a deserialization error that fails the whole run.
+/// `roots` and `resolution` are required: defaulting either turns a renamed key
+/// into a clean, empty report. Inside a node everything stays optional, and
+/// `kind` and `source` stay raw [`Value`]s so an unrecognized `kind` degrades to
+/// "not a package we count" rather than failing the run.
 #[derive(Debug, Default, Deserialize)]
 pub struct UvTree {
-    #[serde(default)]
     roots: Vec<UvRef>,
-    #[serde(default)]
     resolution: BTreeMap<String, UvNode>,
 }
 
@@ -489,6 +490,64 @@ fn node_kind(kind: Option<&Value>) -> NodeKind {
         }
         _ => NodeKind::Unrecognized,
     }
+}
+
+/// Rejects a tree whose nodes this cargo-upkeep cannot classify or read.
+///
+/// Node fields stay optional so one odd node degrades instead of failing, which
+/// means a key renamed on every node would otherwise count nothing and report a
+/// clean zero. `version` is required only of registry packages: uv omits it for
+/// a package whose version is dynamic.
+fn check_tree_shape(tree: &UvTree) -> Result<()> {
+    let nodes = tree.resolution.len();
+    let kinds: Vec<NodeKind> = tree
+        .resolution
+        .values()
+        .map(|node| node_kind(node.kind.as_ref()))
+        .collect();
+    if nodes > 0 && kinds.iter().all(|kind| *kind == NodeKind::Unrecognized) {
+        return Err(UpkeepError::message(
+            ErrorCode::InvalidData,
+            format!(
+                "uv tree listed {nodes} node(s) and none had a `kind` this cargo-upkeep \
+                 recognizes, so it cannot read which are packages"
+            ),
+        ));
+    }
+
+    let packages: Vec<&UvNode> = tree
+        .resolution
+        .values()
+        .zip(&kinds)
+        .filter(|(_, kind)| **kind == NodeKind::Package)
+        .map(|(node, _)| node)
+        .collect();
+    if !packages.is_empty()
+        && !packages
+            .iter()
+            .any(|node| node.name.is_some() && node.source.is_some())
+    {
+        return Err(UpkeepError::message(
+            ErrorCode::InvalidData,
+            "uv tree listed packages and none carried both `name` and `source`, so this \
+             cargo-upkeep cannot read them"
+                .to_string(),
+        ));
+    }
+
+    let mut registry = packages
+        .iter()
+        .filter(|node| is_registry(node.source.as_ref()))
+        .peekable();
+    if registry.peek().is_some() && !registry.any(|node| node.version.is_some()) {
+        return Err(UpkeepError::message(
+            ErrorCode::InvalidData,
+            "uv tree listed index packages and none carried a `version`, so this cargo-upkeep \
+             cannot read which are outdated"
+                .to_string(),
+        ));
+    }
+    Ok(())
 }
 
 /// Whether a node came from a package index.
@@ -729,7 +788,7 @@ pub fn normalize_tree_with_scopes(tree: &UvTree) -> (PythonOutdatedReport, Scope
     };
     let mut packages = Vec::new();
     let mut scopes = HashMap::new();
-    let sections_known = !tree.roots.is_empty();
+    let sections_known = !tree.roots.is_empty() && !graph.reachable.is_empty();
 
     for (id, node) in &tree.resolution {
         // Only real, registry-sourced packages are counted. Group and extra
@@ -776,12 +835,8 @@ pub fn normalize_tree_with_scopes(tree: &UvTree) -> (PythonOutdatedReport, Scope
             latest: latest.to_string(),
             update_type,
             scope: graph.scope(id),
-            // With no roots to walk from, no package can be shown to belong to
-            // any section — which is not the same claim as belonging to none.
-            // `[]` would assert the latter. uv only reaches here by renaming or
-            // dropping `roots`, which `#[serde(default)]` absorbs silently, so
-            // this is the one place where upstream drift could turn into a
-            // positive falsehood rather than a visible gap.
+            // With no roots to walk from, or nothing reachable from them, no package
+            // can be shown to belong to any section, which is not the claim `[]` makes.
             groups: sections_known.then(|| {
                 graph
                     .groups
@@ -824,10 +879,36 @@ pub fn normalize_tree_with_scopes(tree: &UvTree) -> (PythonOutdatedReport, Scope
 /// The subset of `uv audit --output-format json` this adapter reads.
 #[derive(Debug, Default, Deserialize)]
 pub struct UvAudit {
-    #[serde(default)]
     vulnerabilities: Vec<UvVulnerability>,
     #[serde(default)]
     adverse_statuses: Vec<Value>,
+    #[serde(default)]
+    summary: Option<Value>,
+}
+
+/// Rejects an audit whose summary counts vulnerabilities while its list is empty.
+///
+/// Only a positive count beside an empty list is an error. A mismatch in either
+/// other direction may mean uv changed what the summary counts, and failing
+/// then would throw away findings that were read correctly. The summary is read
+/// as loose JSON for the same reason: a reshaped one must not fail the parse.
+fn check_audit_summary(audit: &UvAudit) -> Result<()> {
+    let counted = audit
+        .summary
+        .as_ref()
+        .and_then(|summary| summary.get("vulnerabilities"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if counted > 0 && audit.vulnerabilities.is_empty() {
+        return Err(UpkeepError::message(
+            ErrorCode::InvalidData,
+            format!(
+                "uv audit's summary counts {counted} vulnerabilities but its `vulnerabilities` \
+                 list is empty, so this cargo-upkeep cannot read where uv now lists them"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Deserialize)]
@@ -889,12 +970,13 @@ pub fn normalize_audit(
         );
     }
     if !audit.adverse_statuses.is_empty() {
-        // Yanked and withdrawn releases are not vulnerabilities and the schema
-        // has no field for them. Dropping the count silently would hide
+        // Deprecated and quarantined packages are not vulnerabilities and the
+        // schema has no field for them. Dropping the count silently would hide
         // something uv went and looked up.
         warnings.push(format!(
-            "uv audit reported {} package(s) with an adverse status (such as a yanked release); \
-             the schema carries vulnerabilities only, so run `uv audit` directly for those",
+            "uv audit reported {} package(s) with an adverse status (such as deprecation or \
+             quarantine); the schema carries vulnerabilities only, so run `uv audit` directly \
+             for those",
             audit.adverse_statuses.len()
         ));
     }
@@ -1084,12 +1166,8 @@ mod tests {
         // still has to place it correctly for the audit join.
         assert_eq!(scopes.get("pysocks"), PythonDependencyScope::Transitive);
     }
-    /// With no roots there is nothing to walk from, so no package can be *shown*
-    /// to belong to a section. `[]` would claim it belongs to none, which is a
-    /// different and false statement. uv reaches this only by renaming or
-    /// dropping `roots` — absorbed silently by `#[serde(default)]` — and it is
-    /// the one spot where that drift could produce a positive falsehood instead
-    /// of a visible gap.
+    /// With no roots there is nothing to walk from, so sections are unknown, and
+    /// `[]` would falsely claim a package belongs to none.
     #[test]
     fn no_roots_reports_sections_as_unknown_rather_than_empty() {
         let mut tree = tree_fixture();
@@ -1297,17 +1375,164 @@ mod tests {
     /// no field for one.
     #[test]
     fn adverse_statuses_are_surfaced_as_a_warning() {
-        let audit: UvAudit = serde_json::from_str(
-            r#"{"vulnerabilities":[],"adverse_statuses":[{"kind":"yanked"},{"kind":"yanked"}]}"#,
-        )
-        .expect("parse audit with adverse statuses");
+        let audit: UvAudit =
+            serde_json::from_str(r#"{"vulnerabilities":[],"adverse_statuses":[{},{}]}"#)
+                .expect("parse audit with adverse statuses");
         let (_, warnings) = normalize_audit(&audit, &ScopeIndex::default());
 
         assert_eq!(warnings.len(), 1);
         assert!(
-            warnings[0].contains('2'),
+            warnings[0].contains("2 package(s)") && warnings[0].contains("deprecation"),
             "unexpected warning: {warnings:?}"
         );
+        assert!(
+            !warnings[0].contains("yanked"),
+            "`uv audit` documents deprecation and quarantine, not yanks: {warnings:?}"
+        );
+    }
+
+    #[test]
+    fn a_tree_missing_resolution_or_roots_is_a_parse_error() {
+        for (json, key) in [
+            (r#"{"roots":[],"nodes":{}}"#, "resolution"),
+            (r#"{"resolution":{}}"#, "roots"),
+        ] {
+            let err =
+                serde_json::from_str::<UvTree>(json).expect_err("drifted tree must not parse");
+            assert!(err.to_string().contains(key), "{key}: {err}");
+        }
+
+        // Present but empty is a measured zero, not drift.
+        let empty: UvTree =
+            serde_json::from_str(r#"{"roots":[],"resolution":{}}"#).expect("parse empty tree");
+        let (report, _) = normalize_tree_with_scopes(&empty);
+        assert_eq!((report.checked, report.outdated), (0, 0));
+    }
+
+    #[test]
+    fn an_audit_missing_vulnerabilities_is_a_parse_error() {
+        let err =
+            serde_json::from_str::<UvAudit>(&fixture("frozen/audit-renamed-vulnerabilities.json"))
+                .expect_err("drifted audit must not parse");
+        assert!(err.to_string().contains("vulnerabilities"), "{err}");
+    }
+
+    #[test]
+    fn a_summary_count_beside_an_empty_list_is_an_error() {
+        let audit: UvAudit =
+            serde_json::from_str(&fixture("frozen/audit-summary-without-findings.json"))
+                .expect("the shape still parses");
+        let err = check_audit_summary(&audit).expect_err("six counted, none listed");
+        assert!(err.to_string().contains('6'), "{err}");
+    }
+
+    /// The check fires in one direction only, so a summary that counts
+    /// differently never costs findings that were read correctly.
+    #[test]
+    fn a_missing_or_disagreeing_summary_is_not_an_error() {
+        for json in [
+            r#"{"vulnerabilities":[]}"#,
+            r#"{"summary":null,"vulnerabilities":[]}"#,
+            r#"{"summary":{"vulnerabilities":0},"vulnerabilities":[]}"#,
+            r#"{"summary":{},"vulnerabilities":[]}"#,
+            r#"{"summary":{"vulnerabilities":0},"vulnerabilities":[{"id":"X","dependency":{"name":"pkg","version":"1.0"}}]}"#,
+        ] {
+            let audit: UvAudit = serde_json::from_str(json).expect(json);
+            assert!(check_audit_summary(&audit).is_ok(), "{json}");
+        }
+        check_audit_summary(&audit_fixture()).expect("the frozen capture agrees with itself");
+
+        // A reshaped summary must not cost the findings beside it.
+        for summary in [r#""six""#, r#"{"vulnerabilities":{"total":6}}"#] {
+            let json = format!(
+                r#"{{"summary":{summary},"vulnerabilities":[{{"id":"X","dependency":{{"name":"pkg","version":"1.0"}}}}]}}"#
+            );
+            let audit: UvAudit = serde_json::from_str(&json).expect("a reshaped summary parses");
+            assert!(check_audit_summary(&audit).is_ok(), "{json}");
+        }
+    }
+
+    #[test]
+    fn one_counted_vulnerability_beside_an_empty_list_is_an_error() {
+        let audit: UvAudit =
+            serde_json::from_str(r#"{"summary":{"vulnerabilities":1},"vulnerabilities":[]}"#)
+                .expect("the shape still parses");
+        assert!(check_audit_summary(&audit).is_err());
+    }
+
+    /// The frozen tree with `key` renamed on every node, as a drifted uv would print it.
+    fn tree_with_renamed_node_key(key: &str) -> UvTree {
+        let mut raw = json_fixture("frozen/tree-outdated.json");
+        let nodes = raw["resolution"]
+            .as_object_mut()
+            .expect("resolution is a map");
+        for node in nodes.values_mut() {
+            let node = node.as_object_mut().expect("node is an object");
+            if let Some(value) = node.remove(key) {
+                node.insert(format!("renamed_{key}"), value);
+            }
+        }
+        serde_json::from_value(raw).expect("node fields are optional, so this parses")
+    }
+
+    #[test]
+    fn a_tree_whose_nodes_lost_a_field_the_count_needs_is_an_error() {
+        for key in ["kind", "name", "version", "source"] {
+            let tree = tree_with_renamed_node_key(key);
+            let err = check_tree_shape(&tree).expect_err(key).to_string();
+            assert!(err.contains("cargo-upkeep"), "{key}: {err}");
+            // Without the check each of these is a clean, complete zero.
+            let (report, _) = normalize_tree_with_scopes(&tree);
+            assert_eq!((report.checked, report.outdated), (0, 0), "{key}");
+        }
+    }
+
+    #[test]
+    fn real_and_empty_trees_pass_the_shape_check() {
+        let mut trees = vec![
+            "frozen/tree-outdated.json".to_string(),
+            "frozen/tree-offline.json".to_string(),
+            "frozen/tree-unknown-package.json".to_string(),
+        ];
+        trees.extend(
+            living_projects()
+                .iter()
+                .map(|project| format!("living/{project}/tree-outdated.json")),
+        );
+        for relative in &trees {
+            let tree: UvTree = serde_json::from_value(json_fixture(relative)).expect(relative);
+            check_tree_shape(&tree).unwrap_or_else(|err| panic!("{relative}: {err}"));
+        }
+
+        // An empty project, a root with nothing but its workspace node, and a
+        // dynamic-version project, whose own node carries no `version`.
+        for json in [
+            r#"{"roots":[],"resolution":{}}"#,
+            r#"{"roots":[{"id":"w"}],"resolution":{"w":{"kind":"workspace"}}}"#,
+            r#"{"roots":[{"id":"p"}],"resolution":{"p":{"kind":"package","name":"p","source":{"editable":"."}}}}"#,
+        ] {
+            let tree: UvTree = serde_json::from_str(json).expect(json);
+            check_tree_shape(&tree).unwrap_or_else(|err| panic!("{json}: {err}"));
+        }
+    }
+
+    /// With `dependencies` renamed nothing is reachable from a root, so the groups
+    /// are unknown; `[]` would claim each package belongs to no section.
+    #[test]
+    fn unreachable_packages_report_groups_as_unknown() {
+        let tree = tree_with_renamed_node_key("dependencies");
+        check_tree_shape(&tree).expect("the counts are still readable");
+        let (report, _) = normalize_tree_with_scopes(&tree);
+        assert!(report.outdated > 0);
+        for package in &report.packages {
+            assert_eq!(package.groups, None, "{}", package.name);
+            assert_eq!(
+                package.scope,
+                PythonDependencyScope::Unknown,
+                "{}",
+                package.name
+            );
+        }
     }
 
     // ===== committed fixture projects =====

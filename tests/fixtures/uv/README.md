@@ -15,8 +15,10 @@ living sets and how to refresh the living one.
 | `frozen/tree-unknown-package.json` | frozen | A locked package the index does not know gets no `latest_version`: 2 checked, 1 outdated. Captured from `frozen/projects/unknown-package`. |
 | `frozen/projects/unknown-package/pyproject.toml.fixture` | frozen | Manifest for the capture above: `six==1.16.0`. |
 | `frozen/projects/unknown-package/uv.lock.fixture` | frozen | Lock hand-edited to add `zzz-upkeep-nonexistent-pkg 1.0.0`, which is on no index. |
-| `frozen/tree-renamed-resolution.json` | frozen | Hand-written drift: a tree payload with `resolution` renamed to `nodes` and `schema.version` `"2"`. No test yet. |
-| `frozen/audit-renamed-vulnerabilities.json` | frozen | Hand-made drift: `frozen/audit.json` with `vulnerabilities` renamed to `findings`, otherwise identical. No test yet. |
+| `frozen/tree-renamed-resolution.json` | frozen | Hand-written drift: a tree payload with `resolution` renamed to `nodes` and `schema.version` `"2"`. `outdated` must be reported as `failed`. |
+| `frozen/tree-renamed-node-kind.json` | frozen | Hand-made drift: `frozen/tree-outdated.json` with `kind` renamed to `type` on every node. `outdated` must be reported as `failed`. |
+| `frozen/audit-renamed-vulnerabilities.json` | frozen | Hand-made drift: `frozen/audit.json` with `vulnerabilities` renamed to `findings`, otherwise identical. `security` must be reported as `failed`. |
+| `frozen/audit-summary-without-findings.json` | frozen | Hand-made drift: `frozen/audit.json` with an empty `vulnerabilities` list while `summary.vulnerabilities` still counts 6. `security` must be reported as `failed`. |
 | `frozen/stderr/tree-no-lockfile.txt` | frozen | Stderr of `uv tree --outdated --frozen --format json` in a project with no `uv.lock` (exit 2). No test yet. |
 | `frozen/stderr/tree-network-unreachable.txt` | frozen | Stderr of the same command behind a proxy that refuses connections. No test yet. |
 | `frozen/stderr/audit-offline.txt` | frozen | Stderr of `uv audit --frozen --output-format json` with uv offline and nothing cached. No test yet. |
@@ -106,5 +108,5 @@ therefore normalizes to `unknown`, which satisfies every
 
 `frozen/tree-offline.json` and `frozen/tree-unknown-package.json` had the same
 two edits as `frozen/tree-outdated.json`: `wheels` removed and the project path
-rewritten to `/workspace/<project>`. The renamed-key payloads were
+rewritten to `/workspace/<project>`. The hand-made drift payloads were
 pretty-printed. The stderr and probe files are byte-for-byte what uv wrote.

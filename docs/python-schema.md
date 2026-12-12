@@ -290,6 +290,22 @@ is new here because the Rust side has no equivalent: every Rust metric has a
 tool that *could* be installed, whereas Poetry simply does not scan for
 vulnerabilities, and no install fixes that.
 
+`failed` also covers output this `cargo-upkeep` cannot read. Neither `uv` nor
+Poetry promises a stable JSON shape, so a key renamed upstream makes that
+capability `failed`, with a `detail` naming what was missing, rather than a
+clean report built from a defaulted empty list. That covers `resolution` or
+`roots` in `uv tree`; `kind`, `name`, `version` or `source` on every node of that
+tree; `vulnerabilities` in `uv audit`; and `version` or `latest_version` on
+every entry of a `poetry show` listing. So does a `uv audit` whose own summary
+counts vulnerabilities while its list is empty. A list that is present and empty
+is still a measured zero.
+
+Two renames inside a `uv tree` node are not caught. `uv tree` omits
+`latest_version` on a package that is already current, so a renamed
+`latest_version` reads as every package being current. A renamed `dependencies`
+leaves the counts right and reports each package's scope as `unknown` and its
+groups as `null`.
+
 <!-- cargo-upkeep-example:python-capability-gap -->
 ```json
 {
