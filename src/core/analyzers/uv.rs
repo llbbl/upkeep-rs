@@ -922,22 +922,60 @@ mod tests {
     /// is excluded from the published crate and a compile-time include would
     /// make `src/` unbuildable from the package — the trap that keeps
     /// `tests/release_policy.rs` excluded alongside `cliff.toml`.
-    fn fixture(name: &str) -> String {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
-            .join("fixtures")
-            .join("uv")
-            .join(name);
+    fn fixture(relative: &str) -> String {
+        let path = fixtures_dir().join(relative);
         std::fs::read_to_string(&path)
             .unwrap_or_else(|err| panic!("missing uv fixture {}: {err}", path.display()))
     }
 
+    fn fixtures_dir() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join("uv")
+    }
+
     fn tree_fixture() -> UvTree {
-        serde_json::from_str(&fixture("tree-outdated.json")).expect("parse tree fixture")
+        serde_json::from_str(&fixture("frozen/tree-outdated.json")).expect("parse tree fixture")
     }
 
     fn audit_fixture() -> UvAudit {
-        serde_json::from_str(&fixture("audit.json")).expect("parse audit fixture")
+        serde_json::from_str(&fixture("frozen/audit.json")).expect("parse audit fixture")
+    }
+
+    fn json_fixture(relative: &str) -> Value {
+        serde_json::from_str(&fixture(relative))
+            .unwrap_or_else(|err| panic!("parse uv fixture {relative}: {err}"))
+    }
+
+    fn parsed_tree(relative: &str) -> UvTree {
+        serde_json::from_value(json_fixture(relative))
+            .unwrap_or_else(|err| panic!("{relative} is not a uv tree: {err}"))
+    }
+
+    /// Every directory under `living/` is a project, except the path-dependency
+    /// target that `sources` points at.
+    fn living_projects() -> Vec<String> {
+        let mut projects: Vec<String> = std::fs::read_dir(fixtures_dir().join("living"))
+            .expect("read the living uv fixtures")
+            .map(|entry| entry.expect("living fixture entry"))
+            .filter(|entry| entry.path().is_dir())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name != "localpkg")
+            .collect();
+        projects.sort();
+        projects
+    }
+
+    /// Names of the nodes uv labels `package`, whatever their source.
+    fn package_node_names(raw: &Value) -> Vec<String> {
+        raw["resolution"]
+            .as_object()
+            .expect("resolution is a map")
+            .values()
+            .filter(|node| node["kind"] == "package")
+            .filter_map(|node| node["name"].as_str().map(str::to_string))
+            .collect()
     }
 
     fn package<'a>(report: &'a PythonOutdatedReport, name: &str) -> &'a PythonOutdatedPackage {
@@ -1272,19 +1310,155 @@ mod tests {
         );
     }
 
+    // ===== committed fixture projects =====
+
+    #[test]
+    fn living_captures_parse_and_keep_the_summary_invariants() {
+        let projects = living_projects();
+        assert!(!projects.is_empty(), "no living uv projects found");
+
+        for project in &projects {
+            let raw = json_fixture(&format!("living/{project}/tree-outdated.json"));
+            let resolution = raw["resolution"].as_object().expect("resolution is a map");
+            // A capture with a node cut out of it is no longer something uv produced.
+            let edges = raw["roots"].as_array().into_iter().flatten().chain(
+                resolution
+                    .values()
+                    .flat_map(|node| node["dependencies"].as_array().into_iter().flatten()),
+            );
+            for edge in edges {
+                let id = edge["id"].as_str().expect("edge id");
+                assert!(resolution.contains_key(id), "{project}: dangling edge {id}");
+            }
+
+            let tree: UvTree = serde_json::from_value(raw).expect("parse living tree");
+            let (report, scopes) = normalize_tree_with_scopes(&tree);
+            let counts = &report.counts;
+            assert!(report.checked > 0, "{project}: nothing checked");
+            assert!(report.checked >= report.outdated, "{project}");
+            assert_eq!(report.outdated, report.packages.len(), "{project}");
+            assert_eq!(
+                counts.epoch
+                    + counts.major
+                    + counts.minor
+                    + counts.patch
+                    + counts.qualifier
+                    + counts.unclassified,
+                report.outdated,
+                "{project}: counts do not sum to outdated"
+            );
+
+            let raw_audit = json_fixture(&format!("living/{project}/audit.json"));
+            let listed = raw_audit["vulnerabilities"]
+                .as_array()
+                .expect("vulnerabilities is a list")
+                .len();
+            assert_eq!(
+                raw_audit["summary"]["vulnerabilities"].as_u64(),
+                Some(listed as u64),
+                "{project}: uv's own summary disagrees with the findings listed"
+            );
+            let audit: UvAudit = serde_json::from_value(raw_audit).expect("parse living audit");
+            let (security, _) = normalize_audit(&audit, &scopes);
+            assert_eq!(security.summary.total, security.findings.len(), "{project}");
+        }
+    }
+
+    #[test]
+    fn living_groups_project_reports_its_stale_pins() {
+        let (report, _) =
+            normalize_tree_with_scopes(&parsed_tree("living/groups/tree-outdated.json"));
+        for (name, pinned) in [
+            ("jinja2", "2.11.2"),
+            ("requests", "2.19.1"),
+            ("click", "7.0"),
+        ] {
+            assert_eq!(package(&report, name).current, pinned);
+        }
+    }
+
+    #[test]
+    fn living_workspace_members_are_not_counted_as_packages() {
+        let relative = "living/workspace/tree-outdated.json";
+        let nodes = package_node_names(&json_fixture(relative));
+        let members = ["ws-root", "alpha", "beta"];
+        for member in members {
+            assert!(
+                nodes.iter().any(|node| node == member),
+                "{member} not in capture"
+            );
+        }
+
+        let (report, _) = normalize_tree_with_scopes(&parsed_tree(relative));
+        assert_eq!(report.checked, nodes.len() - members.len());
+        assert_eq!(package(&report, "jinja2").current, "2.11.2");
+        assert_eq!(package(&report, "click").current, "7.0");
+    }
+
+    #[test]
+    fn living_sources_project_leaves_the_path_dependency_out() {
+        let relative = "living/sources/tree-outdated.json";
+        let nodes = package_node_names(&json_fixture(relative));
+        assert!(
+            nodes.iter().any(|node| node == "localpkg"),
+            "localpkg not in capture"
+        );
+
+        let (report, scopes) = normalize_tree_with_scopes(&parsed_tree(relative));
+        // The project's own node and the path dependency are the two left out.
+        assert_eq!(report.checked, nodes.len() - 2);
+        assert_eq!(scopes.get("localpkg"), PythonDependencyScope::Unknown);
+        assert_eq!(scopes.get("six"), PythonDependencyScope::Direct);
+    }
+
+    #[test]
+    fn living_current_project_reports_a_measured_zero() {
+        let (report, _) =
+            normalize_tree_with_scopes(&parsed_tree("living/current/tree-outdated.json"));
+        assert!(report.checked > 0);
+        assert_eq!(report.outdated, 0);
+    }
+
+    #[test]
+    fn a_package_the_index_does_not_know_is_counted_as_current() {
+        let (report, _) =
+            normalize_tree_with_scopes(&parsed_tree("frozen/tree-unknown-package.json"));
+        assert_eq!(report.checked, 2);
+        assert_eq!(report.outdated, 1);
+        assert_eq!(report.packages[0].name, "six");
+    }
+
+    #[test]
+    fn an_offline_tree_is_indistinguishable_from_all_current() {
+        let (report, _) = normalize_tree_with_scopes(&parsed_tree("frozen/tree-offline.json"));
+        assert_eq!(report.checked, 11);
+        assert_eq!(report.outdated, 0);
+    }
+
+    #[test]
+    fn capture_recipe_runs_the_adapters_argv() {
+        // Read at runtime: `scripts/**` is excluded from the published crate.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts")
+            .join("capture-python-fixtures.sh");
+        let script = std::fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("read {}: {err}", path.display()));
+        for args in [&TREE_ARGS[..], &AUDIT_ARGS[..]] {
+            let command = format!("&& uv {} json)", args.join(" "));
+            assert!(
+                script.contains(&command),
+                "the recipe does not run `{command}`"
+            );
+        }
+    }
+
     // ===== capability probing =====
 
-    /// Verbatim stderr from `uv 0.12.8`, captured by running the probe.
-    const CURRENT_TREE_PROBE: &str = "error: invalid value 'cargo-upkeep-capability-probe' for '--format <FORMAT>'\n  [possible values: text, json]\n\nFor more information, try '--help'.\n";
-    const CURRENT_AUDIT_PROBE: &str = "error: invalid value 'cargo-upkeep-capability-probe' for '--output-format <OUTPUT_FORMAT>'\n  [possible values: text, json, sarif]\n\nFor more information, try '--help'.\n";
-
-    /// Verbatim stderr from `uv 0.7.11`, captured by running the same probe
-    /// against a downloaded 0.7.11 binary. 0.7.11 has no `audit` subcommand at
-    /// all, and its `uv tree` has no `--format`.
-    const LEGACY_AUDIT_PROBE: &str =
-        "error: unrecognized subcommand 'audit'\n\nUsage: uv [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n";
-    const LEGACY_TREE_PROBE: &str =
-        "error: unexpected argument '--format' found\n\nUsage: uv tree [OPTIONS]\n\nFor more information, try '--help'.\n";
+    /// Probe stderr captured from real uv binaries; the fixture README names the
+    /// version behind each file.
+    fn probe_stderr(name: &str) -> String {
+        fixture(&format!("frozen/probe/{name}"))
+    }
 
     fn outdated_probe(stderr: &str, succeeded: bool) -> Capability {
         probe_capability(stderr, succeeded, &TREE_ARGS, "tree", "--format")
@@ -1305,11 +1479,11 @@ mod tests {
     #[test]
     fn current_uv_advertises_json_for_both_capabilities() {
         assert!(matches!(
-            outdated_probe(CURRENT_TREE_PROBE, false),
+            outdated_probe(&probe_stderr("tree-current.stderr"), false),
             Capability::Available
         ));
         assert!(matches!(
-            security_probe(CURRENT_AUDIT_PROBE, false),
+            security_probe(&probe_stderr("audit-current.stderr"), false),
             Capability::Available
         ));
     }
@@ -1321,12 +1495,14 @@ mod tests {
     /// does not exist is the #10/#34 defaulted-to-healthy bug in a new place.
     #[test]
     fn legacy_uv_reports_missing_capabilities_with_an_upgrade_hint() {
-        let (reason, detail) = unavailable(security_probe(LEGACY_AUDIT_PROBE, false));
+        let (reason, detail) =
+            unavailable(security_probe(&probe_stderr("audit-legacy.stderr"), false));
         assert_eq!(reason, PythonUnavailableReason::NotInstalled);
         assert!(detail.contains("no `audit` subcommand"), "{detail}");
         assert!(detail.contains("uv self update"), "{detail}");
 
-        let (reason, detail) = unavailable(outdated_probe(LEGACY_TREE_PROBE, false));
+        let (reason, detail) =
+            unavailable(outdated_probe(&probe_stderr("tree-legacy.stderr"), false));
         assert_eq!(reason, PythonUnavailableReason::NotInstalled);
         assert!(detail.contains("--format"), "{detail}");
         assert!(detail.contains("uv self update"), "{detail}");

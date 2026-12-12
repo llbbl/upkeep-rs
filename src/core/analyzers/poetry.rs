@@ -599,24 +599,53 @@ mod tests {
     /// Read at runtime rather than `include_str!`ed, because `tests/fixtures/**`
     /// is excluded from the published crate and a compile-time include would make
     /// `src/` unbuildable from the package.
-    fn fixture(name: &str) -> Vec<PoetryPackage> {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+    fn fixture(relative: &str) -> Vec<PoetryPackage> {
+        serde_json::from_str(&fixture_text(relative))
+            .unwrap_or_else(|err| panic!("parse poetry fixture {relative}: {err}"))
+    }
+
+    fn fixture_text(relative: &str) -> String {
+        let path = fixtures_dir().join(relative);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("missing poetry fixture {}: {err}", path.display()))
+    }
+
+    fn fixtures_dir() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests")
             .join("fixtures")
             .join("poetry")
-            .join(name);
-        let contents = std::fs::read_to_string(&path)
-            .unwrap_or_else(|err| panic!("missing poetry fixture {}: {err}", path.display()));
-        serde_json::from_str(&contents)
-            .unwrap_or_else(|err| panic!("parse poetry fixture {}: {err}", path.display()))
     }
 
     fn all() -> Vec<PoetryPackage> {
-        fixture("show-latest.json")
+        fixture("frozen/show-latest.json")
     }
 
     fn top_level() -> Vec<PoetryPackage> {
-        fixture("show-latest-top-level.json")
+        fixture("frozen/show-latest-top-level.json")
+    }
+
+    /// Every directory under `living/` is a project, except the path-dependency
+    /// target that `sources` points at.
+    fn living_projects() -> Vec<String> {
+        let mut projects: Vec<String> = std::fs::read_dir(fixtures_dir().join("living"))
+            .expect("read the living poetry fixtures")
+            .map(|entry| entry.expect("living fixture entry"))
+            .filter(|entry| entry.path().is_dir())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name != "localpkg")
+            .collect();
+        projects.sort();
+        projects
+    }
+
+    fn living_report(project: &str) -> PythonOutdatedReport {
+        normalize_show(
+            &fixture(&format!("living/{project}/show-latest.json")),
+            Some(&fixture(&format!(
+                "living/{project}/show-latest-top-level.json"
+            ))),
+        )
     }
 
     fn report() -> PythonOutdatedReport {
@@ -903,15 +932,88 @@ mod tests {
         assert_eq!(report.packages[0].scope, PythonDependencyScope::Direct);
     }
 
+    // ===== committed fixture projects =====
+
+    #[test]
+    fn living_captures_parse_and_keep_the_summary_invariants() {
+        let projects = living_projects();
+        assert!(!projects.is_empty(), "no living poetry projects found");
+
+        for project in &projects {
+            let all = fixture(&format!("living/{project}/show-latest.json"));
+            let top = fixture(&format!("living/{project}/show-latest-top-level.json"));
+            // `--top-level` filters the full listing, so it can never name more.
+            let names: HashSet<&str> = all.iter().map(|entry| entry.name.as_str()).collect();
+            for entry in &top {
+                assert!(
+                    names.contains(entry.name.as_str()),
+                    "{project}: {} is top-level but missing from the full listing",
+                    entry.name
+                );
+            }
+
+            let report = normalize_show(&all, Some(&top));
+            let counts = &report.counts;
+            assert!(report.checked > 0, "{project}: nothing checked");
+            assert!(report.checked >= report.outdated, "{project}");
+            assert_eq!(report.outdated, report.packages.len(), "{project}");
+            assert_eq!(
+                counts.epoch
+                    + counts.major
+                    + counts.minor
+                    + counts.patch
+                    + counts.qualifier
+                    + counts.unclassified,
+                report.outdated,
+                "{project}: counts do not sum to outdated"
+            );
+        }
+    }
+
+    #[test]
+    fn living_groups_project_reports_its_stale_pins() {
+        let report = living_report("groups");
+        for (name, pinned) in [
+            ("jinja2", "2.11.2"),
+            ("requests", "2.19.1"),
+            ("click", "7.0"),
+        ] {
+            assert_eq!(package(&report, name).current, pinned);
+        }
+    }
+
+    #[test]
+    fn living_current_project_reports_a_measured_zero() {
+        let report = living_report("current");
+        assert!(report.checked > 0);
+        assert_eq!(report.outdated, 0);
+    }
+
+    #[test]
+    fn capture_recipe_runs_the_adapters_argv() {
+        // Read at runtime: `scripts/**` is excluded from the published crate.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts")
+            .join("capture-python-fixtures.sh");
+        let script = std::fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("read {}: {err}", path.display()));
+        for args in [&SHOW_ARGS[..], &TOP_LEVEL_ARGS[..]] {
+            let command = format!("&& poetry {} json)", args.join(" "));
+            assert!(
+                script.contains(&command),
+                "the recipe does not run `{command}`"
+            );
+        }
+        assert!(script.contains("POETRY_VIRTUALENVS_CREATE=false"));
+    }
+
     // ===== capability probing =====
 
-    /// Verbatim stderr from Poetry 2.4.2, captured by running the probe.
-    const CURRENT_FORMAT_PROBE: &str =
-        "Error: Invalid output format. Supported formats are: json, text.\n";
-
-    /// Verbatim stderr from Poetry 2.4.2 for a flag it does not have. A Poetry
-    /// predating `poetry show --format` answers this way.
-    const UNKNOWN_OPTION_PROBE: &str = "\nThe option \"--format\" does not exist\n";
+    /// Probe stderr captured from a real Poetry; the fixture README names the
+    /// version behind each file.
+    fn probe_stderr(name: &str) -> String {
+        fixture_text(&format!("frozen/probe/{name}"))
+    }
 
     fn unavailable(capability: Capability) -> (PythonUnavailableReason, String) {
         match capability {
@@ -923,7 +1025,11 @@ mod tests {
     #[test]
     fn current_poetry_advertises_json() {
         assert!(matches!(
-            probe_capability(CURRENT_FORMAT_PROBE, false, &SHOW_ARGS),
+            probe_capability(
+                &probe_stderr("show-format-current.stderr"),
+                false,
+                &SHOW_ARGS
+            ),
             Capability::Available
         ));
     }
@@ -932,8 +1038,11 @@ mod tests {
     /// name how to close it.
     #[test]
     fn a_poetry_without_the_format_flag_reports_an_upgrade_hint() {
-        let (reason, detail) =
-            unavailable(probe_capability(UNKNOWN_OPTION_PROBE, false, &SHOW_ARGS));
+        let (reason, detail) = unavailable(probe_capability(
+            &probe_stderr("show-unknown-option.stderr"),
+            false,
+            &SHOW_ARGS,
+        ));
         assert_eq!(reason, PythonUnavailableReason::NotInstalled);
         assert!(detail.contains("--format"), "{detail}");
         assert!(detail.contains("poetry self update"), "{detail}");

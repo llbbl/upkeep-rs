@@ -1,0 +1,16 @@
+[project]
+name = "demo-app"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "requests[socks]==2.19.1",
+    "jinja2==2.11.2",
+    "colorama==0.4.1 ; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+extra-feature = ["packaging==21.0"]
+
+[dependency-groups]
+dev = ["click==7.0"]
+docs = ["markupsafe==1.1.1", "pyyaml==5.3"]

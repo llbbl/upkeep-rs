@@ -1,0 +1,127 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "workspace_root": "/workspace/workspace",
+  "workspace": {
+    "path": "/workspace/workspace",
+    "id": "workspace+/workspace/workspace"
+  },
+  "roots": [
+    {
+      "id": "alpha==0.1.0@editable+/workspace/workspace/packages/alpha"
+    },
+    {
+      "id": "beta==0.1.0@editable+/workspace/workspace/packages/beta"
+    },
+    {
+      "id": "ws-root==0.1.0@virtual+/workspace/workspace/"
+    }
+  ],
+  "inverted": false,
+  "members": [
+    {
+      "name": "alpha",
+      "path": "/workspace/workspace/packages/alpha",
+      "id": "alpha==0.1.0@editable+/workspace/workspace/packages/alpha"
+    },
+    {
+      "name": "beta",
+      "path": "/workspace/workspace/packages/beta",
+      "id": "beta==0.1.0@editable+/workspace/workspace/packages/beta"
+    },
+    {
+      "name": "ws-root",
+      "path": "/workspace/workspace/",
+      "id": "ws-root==0.1.0@virtual+/workspace/workspace/"
+    }
+  ],
+  "resolution": {
+    "alpha==0.1.0@editable+/workspace/workspace/packages/alpha": {
+      "name": "alpha",
+      "version": "0.1.0",
+      "source": {
+        "editable": "/workspace/workspace/packages/alpha"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "jinja2==2.11.2@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "beta==0.1.0@editable+/workspace/workspace/packages/beta": {
+      "name": "beta",
+      "version": "0.1.0",
+      "source": {
+        "editable": "/workspace/workspace/packages/beta"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "click==7.0@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "click==7.0@registry+https://pypi.org/simple": {
+      "name": "click",
+      "version": "7.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "8.5.1"
+    },
+    "jinja2==2.11.2@registry+https://pypi.org/simple": {
+      "name": "jinja2",
+      "version": "2.11.2",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "markupsafe==3.0.4@registry+https://pypi.org/simple"
+        }
+      ],
+      "latest_version": "3.1.6"
+    },
+    "markupsafe==3.0.4@registry+https://pypi.org/simple": {
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "workspace+/workspace/workspace": {
+      "kind": "workspace",
+      "path": "/workspace/workspace",
+      "dependencies": []
+    },
+    "ws-root==0.1.0@virtual+/workspace/workspace/": {
+      "name": "ws-root",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/workspace/"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "alpha==0.1.0@editable+/workspace/workspace/packages/alpha"
+        },
+        {
+          "id": "beta==0.1.0@editable+/workspace/workspace/packages/beta"
+        }
+      ]
+    }
+  }
+}

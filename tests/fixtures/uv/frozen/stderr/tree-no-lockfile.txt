@@ -1,0 +1,3 @@
+warning: The `--format json` option is experimental and the schema may change without warning. Pass `--preview-features json-output` to disable this warning.
+Using CPython 3.14.7
+error: Unable to find lockfile at `uv.lock`, but `--frozen` was provided. To create a lockfile, run `uv lock` or `uv sync` without the flag.

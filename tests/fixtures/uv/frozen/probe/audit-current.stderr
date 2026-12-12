@@ -1,0 +1,4 @@
+error: invalid value 'cargo-upkeep-capability-probe' for '--output-format <OUTPUT_FORMAT>'
+  [possible values: text, json, sarif]
+
+For more information, try '--help'.

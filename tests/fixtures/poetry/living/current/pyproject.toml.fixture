@@ -1,0 +1,8 @@
+[project]
+name = "current-demo"
+version = "0.1.0"
+requires-python = ">=3.10,<4.0"
+dependencies = ["six", "idna"]
+
+[tool.poetry]
+package-mode = false

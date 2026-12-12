@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "version": "2"
+  },
+  "roots": [],
+  "nodes": {
+    "jinja2==2.11.2@registry+https://pypi.org/simple": {
+      "name": "jinja2",
+      "version": "2.11.2",
+      "latest_version": "3.1.6",
+      "kind": "package",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      }
+    }
+  }
+}

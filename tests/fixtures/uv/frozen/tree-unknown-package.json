@@ -1,0 +1,69 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "workspace_root": "/workspace/unknown-package",
+  "workspace": {
+    "path": "/workspace/unknown-package",
+    "id": "workspace+/workspace/unknown-package"
+  },
+  "roots": [
+    {
+      "id": "nf-demo==0.1.0@virtual+/workspace/unknown-package/"
+    }
+  ],
+  "inverted": false,
+  "members": [
+    {
+      "name": "nf-demo",
+      "path": "/workspace/unknown-package/",
+      "id": "nf-demo==0.1.0@virtual+/workspace/unknown-package/"
+    }
+  ],
+  "resolution": {
+    "nf-demo==0.1.0@virtual+/workspace/unknown-package/": {
+      "name": "nf-demo",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/unknown-package/"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "six==1.16.0@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "zzz-upkeep-nonexistent-pkg==1.0.0@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "six==1.16.0@registry+https://pypi.org/simple": {
+      "name": "six",
+      "version": "1.16.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "1.17.0"
+    },
+    "workspace+/workspace/unknown-package": {
+      "kind": "workspace",
+      "path": "/workspace/unknown-package",
+      "dependencies": []
+    },
+    "zzz-upkeep-nonexistent-pkg==1.0.0@registry+https://pypi.org/simple": {
+      "name": "zzz-upkeep-nonexistent-pkg",
+      "version": "1.0.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    }
+  }
+}

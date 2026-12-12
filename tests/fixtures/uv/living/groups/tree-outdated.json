@@ -1,0 +1,273 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "workspace_root": "/workspace/groups",
+  "workspace": {
+    "path": "/workspace/groups",
+    "id": "workspace+/workspace/groups"
+  },
+  "roots": [
+    {
+      "id": "demo-app:dev==0.1.0@virtual+/workspace/groups/"
+    },
+    {
+      "id": "demo-app==0.1.0@virtual+/workspace/groups/"
+    },
+    {
+      "id": "demo-app[extra-feature]==0.1.0@virtual+/workspace/groups/"
+    }
+  ],
+  "inverted": false,
+  "members": [
+    {
+      "name": "demo-app",
+      "path": "/workspace/groups/",
+      "id": "demo-app==0.1.0@virtual+/workspace/groups/"
+    }
+  ],
+  "resolution": {
+    "certifi==2026.11.20@registry+https://pypi.org/simple": {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "chardet==3.0.4@registry+https://pypi.org/simple": {
+      "name": "chardet",
+      "version": "3.0.4",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "7.7.0"
+    },
+    "click==7.0@registry+https://pypi.org/simple": {
+      "name": "click",
+      "version": "7.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "8.5.1"
+    },
+    "demo-app:dev==0.1.0@virtual+/workspace/groups/": {
+      "name": "demo-app",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/groups/"
+      },
+      "kind": {
+        "group": "dev"
+      },
+      "dependencies": [
+        {
+          "id": "click==7.0@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "demo-app==0.1.0@virtual+/workspace/groups/": {
+      "name": "demo-app",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/groups/"
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "jinja2==2.11.2@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "requests[socks]==2.19.1@registry+https://pypi.org/simple"
+        }
+      ],
+      "optional_dependencies": [
+        {
+          "name": "extra-feature",
+          "id": "demo-app[extra-feature]==0.1.0@virtual+/workspace/groups/"
+        }
+      ],
+      "dependency_groups": [
+        {
+          "name": "dev",
+          "id": "demo-app:dev==0.1.0@virtual+/workspace/groups/"
+        }
+      ]
+    },
+    "demo-app[extra-feature]==0.1.0@virtual+/workspace/groups/": {
+      "name": "demo-app",
+      "version": "0.1.0",
+      "source": {
+        "virtual": "/workspace/groups/"
+      },
+      "kind": {
+        "extra": "extra-feature"
+      },
+      "dependencies": [
+        {
+          "id": "demo-app==0.1.0@virtual+/workspace/groups/"
+        },
+        {
+          "id": "packaging==21.0@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "idna==2.7@registry+https://pypi.org/simple": {
+      "name": "idna",
+      "version": "2.7",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "3.22"
+    },
+    "jinja2==2.11.2@registry+https://pypi.org/simple": {
+      "name": "jinja2",
+      "version": "2.11.2",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "markupsafe==1.1.1@registry+https://pypi.org/simple"
+        }
+      ],
+      "latest_version": "3.1.6"
+    },
+    "markupsafe==1.1.1@registry+https://pypi.org/simple": {
+      "name": "markupsafe",
+      "version": "1.1.1",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "3.0.4"
+    },
+    "packaging==21.0@registry+https://pypi.org/simple": {
+      "name": "packaging",
+      "version": "21.0",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "pyparsing==3.3.3@registry+https://pypi.org/simple"
+        }
+      ],
+      "latest_version": "26.4"
+    },
+    "pyparsing==3.3.3@registry+https://pypi.org/simple": {
+      "name": "pyparsing",
+      "version": "3.3.3",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "pysocks==1.7.1@registry+https://pypi.org/simple": {
+      "name": "pysocks",
+      "version": "1.7.1",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": []
+    },
+    "requests==2.19.1@registry+https://pypi.org/simple": {
+      "name": "requests",
+      "version": "2.19.1",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [
+        {
+          "id": "certifi==2026.11.20@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "chardet==3.0.4@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "idna==2.7@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "urllib3==1.23@registry+https://pypi.org/simple"
+        }
+      ],
+      "optional_dependencies": [
+        {
+          "name": "socks",
+          "id": "requests[socks]==2.19.1@registry+https://pypi.org/simple"
+        }
+      ],
+      "latest_version": "2.34.2"
+    },
+    "requests[socks]==2.19.1@registry+https://pypi.org/simple": {
+      "name": "requests",
+      "version": "2.19.1",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": {
+        "extra": "socks"
+      },
+      "dependencies": [
+        {
+          "id": "pysocks==1.7.1@registry+https://pypi.org/simple"
+        },
+        {
+          "id": "requests==2.19.1@registry+https://pypi.org/simple"
+        }
+      ]
+    },
+    "urllib3==1.23@registry+https://pypi.org/simple": {
+      "name": "urllib3",
+      "version": "1.23",
+      "source": {
+        "registry": {
+          "url": "https://pypi.org/simple"
+        }
+      },
+      "kind": "package",
+      "dependencies": [],
+      "latest_version": "2.8.0"
+    },
+    "workspace+/workspace/groups": {
+      "kind": "workspace",
+      "path": "/workspace/groups",
+      "dependencies": []
+    }
+  }
+}

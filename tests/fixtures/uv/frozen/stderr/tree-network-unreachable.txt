@@ -1,0 +1,8 @@
+warning: The `--format json` option is experimental and the schema may change without warning. Pass `--preview-features json-output` to disable this warning.
+Using CPython 3.14.7
+error: Failed to fetch: `https://pypi.org/simple/certifi/`
+  Caused by: error sending request for url (https://pypi.org/simple/certifi/)
+  Caused by: client error (Connect)
+  Caused by: tunnel error: failed to create underlying connection
+  Caused by: tcp connect error
+  Caused by: Connection refused (os error 61)
