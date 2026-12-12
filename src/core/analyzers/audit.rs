@@ -20,8 +20,8 @@ use crate::core::output::{
 /// Unset — the default — clones or fetches into the shared `~/.cargo/advisory-db`.
 /// That directory is process-global mutable state, and it fails in two ways.
 ///
-/// Two rustsec-based runs do not corrupt each other: `Database::fetch` takes an
-/// outer flock on `~/.cargo/advisory-db..lock` and *waits* on it for up to five
+/// Two runs on rustsec 0.34 or later do not corrupt each other: `Database::fetch` takes an
+/// outer flock on `~/.cargo/advisory-db.lock` and *waits* on it for up to five
 /// minutes. The cost there is a stall, not an error — long enough to look like a
 /// hung CI job.
 ///
@@ -210,13 +210,14 @@ fn find_yanked_warnings(lockfile: &Lockfile, graph: &DependencyGraph) -> Result<
         return Ok(Vec::new());
     }
 
-    let mut index = CachedIndex::fetch(REGISTRY_LOCK_TIMEOUT).map_err(|err| {
-        UpkeepError::context(
-            ErrorCode::Rustsec,
-            "failed to fetch the crates.io index for yanked-package detection",
-            err,
-        )
-    })?;
+    let mut index = CachedIndex::fetch_as(REGISTRY_LOCK_TIMEOUT, "cargo-upkeep".to_owned())
+        .map_err(|err| {
+            UpkeepError::context(
+                ErrorCode::Rustsec,
+                "failed to fetch the crates.io index for yanked-package detection",
+                err,
+            )
+        })?;
     let results = index
         .find_yanked(packages)
         .into_iter()
