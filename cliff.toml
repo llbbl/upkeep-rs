@@ -56,14 +56,13 @@ commit_parsers = [
 ]
 protect_breaking_commits = false
 filter_commits = false
-tag_pattern = "v[0-9].*"
+tag_pattern = "^v0\\.[0-9]+\\.[0-9]+$"
 topo_order = false
 sort_commits = "oldest"
 
 [bump]
-# Before 1.0, ordinary features stay on the current minor line and bump patch.
-# An explicit breaking feature (`feat!:` or `BREAKING CHANGE`) bumps minor because
-# `breaking_always_bump_major = false`; `just next-version` also caps any major
-# result at minor so an automatic release can never jump to 1.0.
-features_always_bump_minor = false
+# A feature bumps the minor and every other releasing type bumps the patch.
+# Breaking markers never reach these rules: `scripts/next-version.sh` rejects
+# them first, and the second flag keeps git-cliff from asking for a major anyway.
+features_always_bump_minor = true
 breaking_always_bump_major = false

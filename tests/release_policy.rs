@@ -7,7 +7,7 @@ fn config() -> Value {
 }
 
 #[test]
-fn pre_1_0_features_bump_patch_and_breaking_changes_bump_minor() {
+fn features_bump_minor_and_breaking_changes_cannot_bump_major() {
     let config = config();
     let bump = config
         .get("bump")
@@ -17,14 +17,14 @@ fn pre_1_0_features_bump_patch_and_breaking_changes_bump_minor() {
     assert_eq!(
         bump.get("features_always_bump_minor")
             .and_then(Value::as_bool),
-        Some(false),
-        "ordinary feat commits must remain patch releases before 1.0"
+        Some(true),
+        "a feat commit must release the next minor"
     );
     assert_eq!(
         bump.get("breaking_always_bump_major")
             .and_then(Value::as_bool),
         Some(false),
-        "breaking commits must bump minor rather than major before 1.0"
+        "git-cliff must never be allowed to propose a major version"
     );
 }
 
@@ -59,7 +59,7 @@ fn release_commit_parsers_keep_features_and_skip_ci() {
     assert_eq!(
         feature.get("group").and_then(Value::as_str),
         Some("Features"),
-        "feat and feat! commits should remain honestly grouped as features"
+        "feat commits should remain honestly grouped as features"
     );
     assert_ne!(
         feature.get("skip").and_then(Value::as_bool),
@@ -76,5 +76,20 @@ fn release_commit_parsers_keep_features_and_skip_ci() {
         ci.get("skip").and_then(Value::as_bool),
         Some(true),
         "CI-only commits must remain non-releasing"
+    );
+}
+
+#[test]
+fn only_v0_tags_count_as_releases() {
+    let config = config();
+    let pattern = config
+        .get("git")
+        .and_then(|git| git.get("tag_pattern"))
+        .and_then(Value::as_str);
+
+    assert_eq!(
+        pattern,
+        Some(r"^v0\.[0-9]+\.[0-9]+$"),
+        "a tag with a nonzero major must never be read as a release"
     );
 }

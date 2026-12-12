@@ -27,10 +27,14 @@ test:
 test-installer:
   bash ./tests/install.sh
 
-# Exercise release bump semantics with the policy-pinned git-cliff 2.13.1.
+# Exercise the release rules with the policy-pinned git-cliff 2.14.2.
 # Kept out of `just check` so ordinary Rust development needs no external tool.
 test-release-policy:
   bash ./scripts/test-release-policy.sh
+
+# Verify pull request titles against the commit subject rules.
+test-subject-policy:
+  bash ./scripts/check-subject_test.sh
 
 # Run tests with output
 test-verbose:
@@ -91,10 +95,6 @@ bump-patch:
 bump-minor:
   just bump-version minor
 
-# Bump major version (x.0.0)
-bump-major:
-  just bump-version major
-
 # Write an explicit version to every place it appears
 set-version version:
   #!/usr/bin/env bash
@@ -114,31 +114,12 @@ set-version version:
   done
   echo "Set version: $CURRENT -> $NEW"
 
-# Print the next version from conventional commits (pre-1.0 feat = patch,
-# explicit breaking change = minor), capped at minor (stdout = version only)
+# Print the next version from conventional commits: a minor for a feature, a
+# patch for other releasing types. Fails on a breaking marker.
 next-version:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  CURRENT=$(grep '^version = ' Cargo.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
-  NEXT=$(git cliff --bumped-version 2>/dev/null | tail -1 | sed 's/^v//')
-  if [ -z "$NEXT" ]; then
-    echo "could not compute a next version from git cliff" >&2
-    exit 1
-  fi
-  IFS='.' read -r cmaj cmin _ <<< "$CURRENT"
-  IFS='.' read -r nmaj _ _ <<< "$NEXT"
-  # Never emit a major bump automatically. While the crate is 0.x this is also
-  # semantically right, because cargo already treats a 0.x minor bump as breaking.
-  if [ "$nmaj" -gt "$cmaj" ]; then
-    NEXT="$cmaj.$((cmin + 1)).0"
-    echo "warning: commits imply a major bump; capping at minor -> $NEXT" >&2
-    if [ "$cmaj" -ne 0 ]; then
-      echo "warning: the crate is past 1.0, so this cap now understates a breaking change" >&2
-    fi
-  fi
-  echo "$NEXT"
+  bash ./scripts/next-version.sh
 
-# Bump from conventional commits using the same pre-1.0 policy as `next-version`
+# Bump from conventional commits using the same policy as `next-version`
 bump-auto:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -150,7 +131,7 @@ bump-auto:
   fi
   just set-version "$NEXT"
 
-# Bump version by type (patch, minor, major)
+# Bump version by type (patch or minor)
 bump-version bump:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -159,7 +140,7 @@ bump-version bump:
   case "{{bump}}" in
     patch) patch=$((patch + 1)) ;;
     minor) minor=$((minor + 1)); patch=0 ;;
-    major) major=$((major + 1)); minor=0; patch=0 ;;
+    major) echo "Major releases are disabled."; exit 1 ;;
     *) echo "Invalid bump type: {{bump}}"; exit 1 ;;
   esac
   just set-version "$major.$minor.$patch"

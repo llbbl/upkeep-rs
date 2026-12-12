@@ -163,7 +163,7 @@ Selected fields from a real run on December 11, 2026, with uv 0.12.8, on a throw
 - [docs/commands.md](./docs/commands.md): full command reference plus canonical JSON examples for every subcommand
 - [docs/python-schema.md](./docs/python-schema.md): the versioned output contract and exit codes for `cargo upkeep python`
 - [docs/spec.md](./docs/spec.md): CLI contract, comparison with the underlying tools, rate limiting, and test-tooling notes
-- [docs/releasing.md](./docs/releasing.md): automated releases, conventional commits, and the pre-1.0 version policy
+- [docs/releasing.md](./docs/releasing.md): automated releases, conventional commits, and the version policy
 
 ## Invocation forms
 
