@@ -15,7 +15,7 @@ Every command accepts:
 | Status | Meaning |
 | --- | --- |
 | `0` | The command ran and produced its result. |
-| `1` | The command failed, or `quality` rejected its own result. Stdout is empty except in the `quality` cases below, which print the full report first. The diagnostic goes to stderr either way, as a JSON error object under `--json` and as a plain line otherwise. |
+| `1` | The command failed, or `quality` or `python` rejected its own result. Stdout is empty except in the [`quality`](#quality) cases below and the [`python`](./python-schema.md#exit-codes) cases, which print the full report first. The diagnostic goes to stderr either way, as a JSON error object under `--json` and as a plain line otherwise. |
 | `2` | The arguments were rejected. Usage goes to stderr. |
 
 Findings are not failures. `audit` exits 0 with vulnerabilities in its report, `deps` exits 0 with outdated crates, and `unused` exits 0 with unused dependencies. Every command works this way, and `quality` and `python` are the only ones that add anything to it — both by opt-in flag, and both printing the full report before the nonzero status.
@@ -506,12 +506,13 @@ detection rule, and the exit contract live in
 [python-schema.md](./python-schema.md) — that page is the contract, and this
 section only says what is different from the Rust commands.
 
-Four things are worth knowing before you gate on it.
+These are worth knowing before you gate on it.
 
-**The manager is detected from the project, not from a flag.** A `poetry.lock`, a
-`[tool.poetry]` table, or a `poetry.*` build backend selects Poetry; everything
-else, including a bare `pyproject.toml`, selects `uv`. A project configured for
-both is ambiguous and stays on `uv`. See
+**The manager is detected from the project, not from a flag.** A `poetry.lock` or
+a `[tool.poetry]` table selects Poetry; everything else, including a bare
+`pyproject.toml`, selects `uv`. A `poetry.*` build backend alone does not select
+Poetry: it says how the project is built, not who manages its dependencies. A
+project configured for both is ambiguous and stays on `uv`. See
 [Manager detection](./python-schema.md#manager-detection).
 
 **Capabilities are probed, not inferred.** `uv` gained `audit` around 0.10.10,
@@ -554,6 +555,20 @@ Nothing here locks, syncs, or edits the project; a project with no `uv.lock` or
 `poetry.lock` fails with the manager's own message rather than creating one, and
 Poetry is run with virtualenv creation suppressed so that inspecting a project
 never writes a `.venv/` into it.
+
+Suppressing virtualenv creation has one consequence: with no environment to use,
+Poetry resolves against whichever Python is already active. If that interpreter
+is outside the project's `requires-python`, `poetry show` fails with Poetry's own
+message and `outdated` is reported as `failed`. Create the environment first,
+with `poetry env use <python>` or `poetry install`.
+
+**The manager's own settings and environment still apply.** `uv audit` honours
+`[tool.uv.audit] ignore`, so an ignored advisory is absent from `findings` and
+nothing in the payload says so. `uv tree` lists only the dependencies that apply
+to the interpreter and platform `uv` discovers, so a dependency behind a marker
+such as `sys_platform == 'win32'` is not in `outdated` on another platform.
+`uv audit` covers the whole lockfile, so a finding in such a package is reported
+with `scope: unknown`.
 
 ```bash
 # Coverage gate. Name the capabilities in CI: the bare form means "every
