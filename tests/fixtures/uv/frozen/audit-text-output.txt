@@ -1,0 +1,325 @@
+
+Vulnerabilities:
+
+idna 2.7 has 4 known vulnerabilities:
+
+- GHSA-65pc-fj4g-8rjx: Internationalized Domain Names in Applications (IDNA): Specially crafted inputs to idna.encode() can bypass CVE-2024-3651 fix
+
+  Fixed in: 3.15
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-45409
+
+- GHSA-jjg7-2v4v-x38h: Internationalized Domain Names in Applications (IDNA) vulnerable to denial of service from specially crafted inputs to idna.encode
+
+  Fixed in: 3.7
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-3651
+
+- PYSEC-2026-215: No summary provided
+
+  Fixed in: 3.15
+
+  Advisory information: https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx
+
+- PYSEC-2024-60: No summary provided
+
+  Fixed in: 3.7
+
+  Advisory information: https://github.com/advisories/GHSA-jjg7-2v4v-x38h
+
+jinja2 2.11.2 has 10 known vulnerabilities:
+
+- GHSA-h75v-3vvj-5mfj: Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter
+
+  Fixed in: 3.1.4
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-34064
+
+- GHSA-h5c8-rqwp-cp95: Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter
+
+  Fixed in: 3.1.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-22195
+
+- PYSEC-2021-66: No summary provided
+
+  Fixed in: 2.11.3
+
+  Advisory information: https://snyk.io/vuln/SNYK-PYTHON-JINJA2-1012994
+
+- PYSEC-2026-1471: Jinja2 vulnerable to sandbox breakout through attr filter selecting format method
+
+  Fixed in: 3.1.6
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-27516
+
+- PYSEC-2026-1475: Jinja has a sandbox breakout through indirect reference to format method
+
+  Fixed in: 3.1.5
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-56326
+
+- PYSEC-2026-1474: Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter
+
+  Fixed in: 3.1.4
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-34064
+
+- PYSEC-2026-1473: Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter
+
+  Fixed in: 3.1.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-22195
+
+- GHSA-q2x7-8rv6-6q7h: Jinja has a sandbox breakout through indirect reference to format method
+
+  Fixed in: 3.1.5
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-56326
+
+- GHSA-cpwx-vrp4-4pq7: Jinja2 vulnerable to sandbox breakout through attr filter selecting format method
+
+  Fixed in: 3.1.6
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-27516
+
+- GHSA-g3rq-g295-4j3m: Regular Expression Denial of Service (ReDoS) in Jinja2
+
+  Fixed in: 2.11.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2020-28493
+
+pyyaml 5.3 has 4 known vulnerabilities:
+
+- GHSA-6757-jp84-gxfx: Improper Input Validation in PyYAML
+
+  Fixed in: 5.3.1
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2020-1747
+
+- GHSA-8q59-q68h-6hv4: Improper Input Validation in PyYAML
+
+  Fixed in: 5.4
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2020-14343
+
+- PYSEC-2021-142: No summary provided
+
+  Fixed in: 5.4
+
+  Advisory information: https://github.com/advisories/GHSA-8q59-q68h-6hv4
+
+- PYSEC-2020-96: No summary provided
+
+  Fixed in: 5.3.1
+
+  Advisory information: https://github.com/advisories/GHSA-6757-jp84-gxfx
+
+requests 2.19.1 has 10 known vulnerabilities:
+
+- GHSA-x84v-xcm2-53pg: Insufficiently Protected Credentials in Requests
+
+  Fixed in: 2.20.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2018-18074
+
+- GHSA-gc5v-m9x4-r6x2: Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function
+
+  Fixed in: 2.33.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-25645
+
+- PYSEC-2026-1873: Requests `Session` object does not verify requests after making first request with verify=False
+
+  Fixed in: 2.32.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-35195
+
+- GHSA-j8r2-6x86-q33q: Unintended leak of Proxy-Authorization header in requests
+
+  Fixed in: 2.31.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2023-32681
+
+- PYSEC-2018-28: No summary provided
+
+  Fixed in: 2.20.0
+
+  Advisory information: https://access.redhat.com/errata/RHSA-2019:2035
+
+- GHSA-9wx4-h78v-vm56: Requests `Session` object does not verify requests after making first request with verify=False
+
+  Fixed in: 2.32.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-35195
+
+- PYSEC-2026-1872: Requests vulnerable to .netrc credentials leak via malicious URLs
+
+  Fixed in: 2.32.4
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-47081
+
+- PYSEC-2026-2275: No summary provided
+
+  Fixed in: 2.33.0
+
+  Advisory information: https://github.com/psf/requests/releases/tag/v2.33.0
+
+- PYSEC-2023-74: No summary provided
+
+  Fixed in: 2.31.0
+
+  Advisory information: https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q
+
+- GHSA-9hjg-9r4m-mvj7: Requests vulnerable to .netrc credentials leak via malicious URLs
+
+  Fixed in: 2.32.4
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-47081
+
+urllib3 1.23 has 24 known vulnerabilities:
+
+- GHSA-vxq7-64xx-v4gw: urllib3: HTTPResponse.stream()/read_chunked() buffers an unbounded chunk-size line into memory
+
+  Fixed in: 2.8.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-97689
+
+- PYSEC-2026-1994: urllib3 streaming API improperly handles highly compressed data
+
+  Fixed in: 2.6.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-66471
+
+- GHSA-mh33-7rrq-662w: Improper Certificate Validation in urllib3
+
+  Fixed in: 1.24.2
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2019-11324
+
+- GHSA-qccp-gfcp-xxvc: urllib3: Sensitive headers forwarded across origins in proxied low-level redirects
+
+  Fixed in: 2.7.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-44431
+
+- PYSEC-2026-4177: urllib3: HTTPResponse.stream()/read_chunked() buffers an unbounded chunk-size line into memory
+
+  Fixed in: 2.8.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-97689
+
+- GHSA-2xpw-w6gg-jr37: urllib3 streaming API improperly handles highly compressed data
+
+  Fixed in: 2.6.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-66471
+
+- GHSA-38jv-5279-wg99: Decompression-bomb safeguards bypassed when following HTTP redirects (streaming API)
+
+  Fixed in: 2.6.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-21441
+
+- PYSEC-2023-212: No summary provided
+
+  Fixed in: 2.0.7, 1.26.18
+
+  Advisory information: https://github.com/urllib3/urllib3/security/advisories/GHSA-g4mx-q9vg-27p4
+
+- PYSEC-2019-132: No summary provided
+
+  Fixed in: 1.24.3
+
+  Advisory information: https://access.redhat.com/errata/RHSA-2019:2272
+
+- PYSEC-2023-192: No summary provided
+
+  Fixed in: 2.0.6, 1.26.17
+
+  Advisory information: https://github.com/urllib3/urllib3/security/advisories/GHSA-v845-jxx5-vc9f
+
+- GHSA-wqvq-5m8c-6g24: CRLF injection in urllib3
+
+  Fixed in: 1.25.9
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2020-26137
+
+- PYSEC-2026-1999: urllib3 redirects are not disabled when retries are disabled on PoolManager instantiation
+
+  Fixed in: 2.5.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-50181
+
+- PYSEC-2026-141: No summary provided
+
+  Fixed in: 2.7.0
+
+  Advisory information: https://github.com/urllib3/urllib3/security/advisories/GHSA-qccp-gfcp-xxvc
+
+- GHSA-r64q-w8jr-g9qp: Improper Neutralization of CRLF Sequences in urllib3 library for Python
+
+  Fixed in: 1.24.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2019-11236
+
+- GHSA-34jh-p97f-mpxf: urllib3's Proxy-Authorization request header isn't stripped during cross-origin redirects
+
+  Fixed in: 1.26.19, 2.2.2
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-37891
+
+- PYSEC-2023-207: No summary provided
+
+  Fixed in: 1.24.2
+
+  Advisory information: https://github.com/urllib3/urllib3/issues/1510
+
+- GHSA-gwvm-45gx-3cf8: Authorization Header forwarded on redirect
+
+  Fixed in: 1.24.2
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2018-25091
+
+- PYSEC-2026-1996: Decompression-bomb safeguards bypassed when following HTTP redirects (streaming API)
+
+  Fixed in: 2.6.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2026-21441
+
+- GHSA-v845-jxx5-vc9f: `Cookie` HTTP header isn't stripped on cross-origin redirects
+
+  Fixed in: 2.0.6, 1.26.17
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2023-43804
+
+- PYSEC-2020-148: No summary provided
+
+  Fixed in: 1.25.9
+
+  Advisory information: https://github.com/advisories/GHSA-wqvq-5m8c-6g24
+
+- PYSEC-2026-1995: urllib3's Proxy-Authorization request header isn't stripped during cross-origin redirects
+
+  Fixed in: 1.26.19, 2.2.2
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2024-37891
+
+- GHSA-g4mx-q9vg-27p4: urllib3's request body not stripped after redirect from 303 status changes request method to GET
+
+  Fixed in: 2.0.7, 1.26.18
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2023-45803
+
+- PYSEC-2019-133: No summary provided
+
+  Fixed in: 1.24.2
+
+  Advisory information: https://access.redhat.com/errata/RHSA-2019:3335
+
+- GHSA-pq67-6m6q-mj2v: urllib3 redirects are not disabled when retries are disabled on PoolManager instantiation
+
+  Fixed in: 2.5.0
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-50181
+

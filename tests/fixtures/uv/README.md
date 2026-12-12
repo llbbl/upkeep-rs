@@ -14,6 +14,8 @@ living sets and how to refresh the living one.
 | `frozen/tree-groups-all.json` | frozen | The same project and lock with `--all-groups` added before `--format`: a fourth root for the `docs` group, and `pyyaml` with it, so 12 checked and 9 outdated. |
 | `frozen/audit.json` | frozen | No finding carries a severity; see below. Lock not retained, never regenerate. |
 | `frozen/tree-offline.json` | frozen | `UV_CACHE_DIR=<empty> UV_OFFLINE=1 uv tree --outdated --frozen --format json` on the `groups` project: exit 0 and no `latest_version` anywhere, so 11 checked and 0 outdated. |
+| `frozen/tree-text-output.txt` | frozen | `uv tree --outdated --frozen --all-groups --no-offline --format text` on `living/groups`: exit 0 and a text tree on stdout, which the adapter must report as `failed` rather than parse. Byte-for-byte, with no path in it. |
+| `frozen/audit-text-output.txt` | frozen | Stdout of `uv audit --frozen --output-format text` on `living/groups`: exit 1 (vulnerabilities found) and a text report, which the adapter must report as `failed` rather than parse. Byte-for-byte, with no path in it. |
 | `frozen/tree-unknown-package.json` | frozen | A locked package the index does not know gets no `latest_version`: 2 checked, 1 outdated. Captured from `frozen/projects/unknown-package`. |
 | `frozen/projects/unknown-package/pyproject.toml.fixture` | frozen | Manifest for the capture above: `six==1.16.0`. |
 | `frozen/projects/unknown-package/uv.lock.fixture` | frozen | Lock hand-edited to add `zzz-upkeep-nonexistent-pkg 1.0.0`, which is on no index. |
@@ -21,9 +23,9 @@ living sets and how to refresh the living one.
 | `frozen/tree-renamed-node-kind.json` | frozen | Hand-made drift: `frozen/tree-outdated.json` with `kind` renamed to `type` on every node. `outdated` must be reported as `failed`. |
 | `frozen/audit-renamed-vulnerabilities.json` | frozen | Hand-made drift: `frozen/audit.json` with `vulnerabilities` renamed to `findings`, otherwise identical. `security` must be reported as `failed`. |
 | `frozen/audit-summary-without-findings.json` | frozen | Hand-made drift: `frozen/audit.json` with an empty `vulnerabilities` list while `summary.vulnerabilities` still counts 6. `security` must be reported as `failed`. |
-| `frozen/stderr/tree-no-lockfile.txt` | frozen | Stderr of `uv tree --outdated --frozen --format json` in a project with no `uv.lock` (exit 2). No test yet. |
+| `frozen/stderr/tree-no-lockfile.txt` | frozen | Stderr of `uv tree --outdated --frozen --format json` in a project with no `uv.lock` (exit 2). Served by the CLI test for a failed tree beside a measured audit. |
 | `frozen/stderr/tree-network-unreachable.txt` | frozen | Stderr of the same command behind a proxy that refuses connections. uv 0.12.8 still prints exactly this with `UV_HTTP_RETRIES=0`, apart from which package's URL is named; with its default retries it adds `error: Request failed after 3 retries in <n>s` first and moves the fetch error to a `Caused by:` line. Served by the CLI test for a run with no network. |
-| `frozen/stderr/audit-offline.txt` | frozen | Stderr of `uv audit --frozen --output-format json` with uv offline and nothing cached. Served by the same CLI test. |
+| `frozen/stderr/audit-offline.txt` | frozen | Stderr of `uv audit --frozen --output-format json` with uv offline and nothing cached. Served by the same CLI test, and by the one for a failed audit beside a measured tree. |
 | `frozen/probe/tree-current.stderr` | frozen | uv 0.12.8 rejecting the probe value for `uv tree --format`, listing `json`. |
 | `frozen/probe/audit-current.stderr` | frozen | uv 0.12.8 rejecting the probe value for `uv audit --output-format`, listing `json`. |
 | `frozen/probe/tree-legacy.stderr` | frozen | uv 0.7.11, whose `uv tree` has no `--format`. |
