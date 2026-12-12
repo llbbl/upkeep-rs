@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.10] - 2026-12-12
+
+### Bug Fixes
+
+- **python:** Include all uv dependency groups in outdated ([#99](https://github.com/llbbl/upkeep-rs/pull/99))
 ## [0.4.9] - 2026-12-12
 
 ### Bug Fixes
