@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.11] - 2026-12-12
+
+### Bug Fixes
+
+- **python:** Make uv outdated lookups fail when the network is unavailable ([#100](https://github.com/llbbl/upkeep-rs/pull/100))
 ## [0.4.10] - 2026-12-12
 
 ### Bug Fixes
